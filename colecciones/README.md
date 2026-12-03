@@ -1,6 +1,6 @@
 # Colección Bruno — Clínica Veterinaria
 
-Colección en `clinica-veterinaria/`. Contrato: `../docs/API.md`. Las peticiones no se han ejecutado en Render; las evidencias están pendientes.
+Colección en `clinica-veterinaria/`. Contrato: `../docs/API.md`. Existen capturas de la secuencia 401, 201 y 403 en Render; no acreditan la ejecución de toda la colección.
 
 ## Apertura y entornos
 
@@ -19,11 +19,13 @@ En la pestaña **Secrets** de cada entorno Bruno, configurar `token_usuario_a` y
 
 Ejecutar `02-autenticacion/yo-usuario-a.bru` y `yo-usuario-b.bru`: guardan `id_usuario_a` e `id_usuario_b`. Comprobar que son diferentes.
 
-Antes de crear citas, definir manualmente `fecha_cita_1` a `fecha_cita_5` como fechas/hora ISO 8601 futuras con desplazamiento `-05:00`, separadas entre sí, por ejemplo un día distinto por cita y margen de varios días respecto a la ejecución. Definir `fecha_inicio` y `fecha_fin` en formato `YYYY-MM-DD` para la consulta de rango. Los IDs de recursos se guardan en el entorno tras respuestas 201.
+Antes de crear citas, definir manualmente `fecha_cita_1` a `fecha_cita_5` como fechas/hora ISO 8601 futuras con desplazamiento `-05:00`, separadas entre sí, por ejemplo un día distinto por cita y margen de varios días respecto a la ejecución. Para `06-eliminaciones/crear-cita.bru`, definir también `fecha_cita_desechable` con el mismo formato, futura y distinta de las cinco fechas definitivas. Definir `fecha_inicio` y `fecha_fin` en formato `YYYY-MM-DD` para la consulta de rango. Los IDs de recursos se guardan en el entorno tras respuestas 201.
 
 La carga definitiva propuesta son cinco propietarios con documentos `{{marcador}}-P1` a `P5`, cinco mascotas relacionadas y cinco citas. Ejecutar primero propietarios 1–5, después mascotas 1–5 y citas 1–4. **La quinta cita corresponde exclusivamente a `05-seguridad/evidencia-02-creador.bru`.**
 
 Antes de repetir cualquier POST, buscar el marcador en las lecturas, recorrer todas las páginas y verificar coincidencia exacta, creador y relaciones. Si ya existe, registrar/reutilizar su ID en el entorno y omitir el POST. Si hay ambigüedad, detenerse; la API no dispone de creación idempotente. No reenviar a ciegas un POST que agotó el tiempo de espera: buscar primero el recurso. No alterar ni eliminar registros ajenos.
+
+Los archivos de entorno versionados no conservan IDs ni fechas de ejecuciones anteriores. Antes de reanudar pruebas sobre registros existentes, recuperar sus IDs mediante lecturas públicas y verificar marcador, relaciones y creador; no repetir la carga por el solo hecho de que falten variables locales.
 
 ## Orden de pruebas
 
@@ -42,7 +44,9 @@ Usar exclusivamente `07-paginacion-local/`, cuyo POST/DELETE rechaza cualquier U
 
 ## Evidencias Render
 
-Solo tras autorización de escritura en Render: seleccionar Produccion, revisar URL/método/cuerpo y habilitar temporalmente `SI_MANUAL`. Capturar en Bruno el método, URL HTTPS de Render, código y cuerpo de respuesta para: `evidencias/01-sin-token-401.png`, `02-con-token-201.png`, `03-otro-usuario-403.png`. Ocultar la pestaña de autenticación y cualquier encabezado que revele tokens. La primera y segunda captura usan exactamente el mismo POST; la tercera usa el ID devuelto por la segunda. También comprobar PATCH propio 200. No generar capturas simuladas.
+Ya existen `evidencias/01-sin-token-401.png`, `02-con-token-201.png` y `03-otro-usuario-403.png`. Muestran método, URL HTTPS de Render y código de respuesta; no equivalen a una prueba de toda la colección. La primera y segunda captura usan el mismo POST; la tercera muestra la ruta de la quinta cita. La captura complementaria del PATCH propio 200 está pendiente. Antes de publicar las imágenes, revisar y ocultar cualquier dato personal visible sin alterar el método, la URL ni el resultado. No generar capturas simuladas.
+
+Para cualquier nueva escritura en Render se requiere autorización: seleccionar Produccion, revisar URL/método/cuerpo y habilitar temporalmente `SI_MANUAL`; revertirlo a `NO` al terminar. Ocultar la pestaña de autenticación y cualquier encabezado que revele tokens.
 
 ## Errores y protección
 
