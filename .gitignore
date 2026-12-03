@@ -1,0 +1,45 @@
+.env
+.env.*
+!.env.example
+.venv/
+# Bases de datos SQLite locales
+*.sqlite3
+*.sqlite3-journal
+# Archivos estáticos recopilados por Django
+/backend/staticfiles/
+
+# Entornos y archivos generados de Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+staticfiles/
+
+# SQLite y sus archivos auxiliares
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Cuentas de servicio privadas (no la configuración pública de Firebase web)
+firebase-adminsdk*.json
+*-firebase-adminsdk*.json
+service-account*.json
+service_account*.json
+serviceAccountKey*.json
+firebase-admin*.json
+firebase-credentials*.json
+credentials.json
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+
+# Respaldos PostgreSQL
+*.sql
+*.sql.gz
+*.dump
