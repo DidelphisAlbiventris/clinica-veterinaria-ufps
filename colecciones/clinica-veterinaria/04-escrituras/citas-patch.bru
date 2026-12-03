@@ -17,7 +17,7 @@ headers {
 
 body:json {
   {
-    "motivo": "{{marcador}} Revisión general"
+    "motivo": "{{marcador}} Pruebas dermatológicas"
   }
 }
 
@@ -33,5 +33,6 @@ tests {
     const b = res.getBody();
     expect(b.id).to.be.a("number");
     expect(b).to.include.all.keys("mascota", "fecha_hora", "motivo", "estado", "costo", "creado_por");
+    expect(b.motivo).to.equal(bru.getEnvVar("marcador") + " Pruebas dermatológicas");
   });
 }
