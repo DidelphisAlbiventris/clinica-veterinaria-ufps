@@ -22,7 +22,7 @@ Restringimos CORS a orígenes explícitos, desactivamos `DEBUG` en producción y
 
 Elegimos Render Blueprint y PostgreSQL gestionado para reproducir la infraestructura con conexión interna y acceso externo restringido. Fijamos dependencias, utilizamos Gunicorn y WhiteNoise, y automatizamos la construcción, los archivos estáticos y las migraciones mediante `build.sh`. Garantizamos finales LF para su ejecución en Linux.
 
-Seleccionamos el plan gratuito por el alcance académico del proyecto. Desactivamos temporalmente el despliegue automático para controlar la puesta en producción.
+Seleccionamos el plan gratuito por el alcance académico del proyecto. Desactivamos temporalmente el despliegue automático para controlar la puesta en producción. Creamos el superusuario mediante una conexión externa temporal, restringida por IP y cifrada con TLS, sin almacenar credenciales de producción en archivos locales. Verificamos sus permisos y el acceso a Django Admin, restauramos la configuración local y retiramos la regla temporal de acceso externo.
 
 ## 4. Colaboración, pruebas y supervisión de IA
 
@@ -36,6 +36,8 @@ Corregimos una regeneración incorrecta de `admin.py`, un fallo de pruebas por a
 
 Preparamos 68 peticiones organizadas por finalidad y dos entornos independientes. Bloqueamos las escrituras en producción por defecto y almacenamos temporalmente los ID tokens como secretos locales de Bruno, sin versionarlos.
 
-Verificamos las lecturas públicas y la autenticación de dos cuentas Google en Render. Reservamos registros desechables para eliminaciones y la quinta cita para las evidencias de seguridad.
+Verificamos las operaciones CRUD, la autenticación de dos cuentas Google, la autorización por creador, las validaciones, la integridad referencial, los filtros, las búsquedas y el historial de mascotas. Conservamos cinco propietarios, cinco mascotas y cinco citas en producción, respaldando las pruebas de seguridad mediante capturas de las respuestas HTTP 401, 201 y 403. Comprobamos la paginación local con once registros temporales distribuidos en dos páginas y verificamos su posterior eliminación.
 
-Quedan pendientes las escrituras de producción, los registros ficticios, las evidencias 401/201/403, el CORS definitivo, la activación del despliegue automático y la confirmación de la rotación de credenciales locales.
+Durante las pruebas detectamos una referencia incorrecta al identificador de cita, una variable residual, una aserción incompleta, un documento desechable demasiado largo y variables temporales persistidas en los entornos. Corregimos estas inconsistencias y documentamos la configuración de la cita desechable sin modificar la lógica del backend ni debilitar sus validaciones. La experiencia confirmó la importancia de supervisar los resultados de la IA mediante revisiones y pruebas reales.
+
+Quedan pendientes la configuración definitiva de CORS para el frontend, la activación del despliegue automático, la integración de las correcciones mediante pull request y la confirmación de la rotación de credenciales locales.

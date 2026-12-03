@@ -161,6 +161,7 @@ Configurar `backend/.env` tomando como referencia `backend/.env.example`:
 Formato ilustrativo de la conexión (reemplazar los valores de ejemplo y codificar los caracteres reservados de la contraseña):
 
 ```dotenv
+
 DATABASE_URL=postgresql://USUARIO:CONTRASENA@localhost:5433/clinica_veterinaria
 ```
 
