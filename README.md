@@ -6,32 +6,34 @@ El sistema integra una API REST desarrollada con Django REST Framework, una inte
 
 ## Estado del proyecto
 
-**Última actualización: 2 de diciembre de 2026.**
+**Última actualización: 3 de diciembre de 2026.** Progreso estimado del backend: **93 %**; el proyecto no está terminado.
 
 | Componente | Estado |
 | --- | --- |
-| Backend Django y PostgreSQL | Operativo localmente |
+| Backend Django y PostgreSQL | Operativo localmente y desplegado en Render (`b670df4`) |
 | Modelos, serializadores y CRUD | Implementados |
 | Filtros, búsqueda, ordenación y paginación | Implementados |
 | Historial de mascotas y cancelación de citas | Implementados |
-| Autenticación Firebase y permisos | Implementados; validados localmente con dos cuentas reales de Google y pruebas con mocks |
-| Swagger / OpenAPI 1.0.0 | Verificado localmente |
+| Autenticación Firebase y permisos | Implementados; dos cuentas Google verificadas localmente y en Render mediante `GET /api/yo/` |
+| Swagger / OpenAPI 1.0.0 | Validación estricta satisfactoria; páginas públicas comprobadas en Render |
 | Pruebas automatizadas del backend | 105 de 105 aprobadas (85 originales y 20 nuevas) |
 | Frontend React | En desarrollo e integración pendiente de verificar |
 | Auditoría de seguridad | Correcciones implementadas y verificadas localmente |
 | Preparación de Render | Blueprint y script de construcción creados y validados |
-| Despliegue y evidencias HTTP en producción | Pendientes |
+| Backend en Render | Desplegado; endpoints públicos comprobados y `/api/yo/` sin token devuelve 401 |
+| Colección Bruno y evidencias de escritura en producción | 68 peticiones y dos entornos abiertos; comunicación con Render comprobada, escrituras y capturas pendientes |
 
 ## Enlaces de acceso
 
 | Servicio | Desarrollo local | Producción |
 | --- | --- | --- |
 | Frontend | `http://localhost:5173` (previsto) | Pendiente: URL de Vercel |
-| API REST | http://127.0.0.1:8000/api/ | Pendiente: URL de Render terminada en `/api/` |
-| Swagger | http://127.0.0.1:8000/api/docs/ | Pendiente |
-| Django Admin | http://127.0.0.1:8000/admin/ | Pendiente |
+| API REST | http://127.0.0.1:8000/api/ | https://clinica-veterinaria-api-bn5b.onrender.com/api/ |
+| Swagger | http://127.0.0.1:8000/api/docs/ | https://clinica-veterinaria-api-bn5b.onrender.com/api/docs/ |
+| OpenAPI | http://127.0.0.1:8000/api/schema/ | https://clinica-veterinaria-api-bn5b.onrender.com/api/schema/ |
+| Django Admin | http://127.0.0.1:8000/admin/ | https://clinica-veterinaria-api-bn5b.onrender.com/admin/ |
 
-Las URLs públicas se incorporarán cuando los servicios estén desplegados y verificados.
+La raíz `/` devuelve 404 intencionalmente: la API comienza en `/api/`. La URL del frontend en Vercel sigue pendiente.
 
 ## Tecnologías
 
@@ -44,8 +46,8 @@ Las URLs públicas se incorporarán cuando los servicios estén desplegados y ve
 | Filtrado | django-filter |
 | Documentación | drf-spectacular, Swagger UI y OpenAPI |
 | Servidor de producción | Gunicorn y WhiteNoise |
-| Pruebas | Django Test Framework, PostgreSQL y Bruno (cliente HTTP previsto) |
-| Despliegue | Render (backend y PostgreSQL), Vercel (frontend) |
+| Pruebas | Django Test Framework, PostgreSQL y Bruno |
+| Despliegue | Render (backend y PostgreSQL); Vercel previsto para el frontend |
 | Control de versiones | Git y GitHub |
 
 ## Arquitectura
@@ -61,7 +63,7 @@ flowchart LR
     B <-->|ORM| D[(PostgreSQL)]
 ```
 
-En producción, Vercel alojará el frontend y Render alojará la API y su base de datos.
+Render aloja la API y PostgreSQL gestionado. El frontend está previsto para Vercel; su integración y URL definitiva siguen pendientes.
 
 ## Modelo de datos
 
@@ -86,7 +88,7 @@ Cada propietario, mascota y cita tiene un campo `creado_por` asignado por el ser
 
 ## Estructura del repositorio
 
-Monorepositorio con el backend y el frontend separados. La siguiente es la estructura objetivo de entrega; algunos archivos y carpetas de documentación, frontend y evidencias todavía están pendientes de incorporarse al repositorio.
+Monorepositorio con backend, frontend y colección Bruno separados. Las capturas de evidencia siguen pendientes.
 
 ```text
 Veterinaria/
@@ -111,8 +113,10 @@ Veterinaria/
 │   ├── .env.example
 │   └── build.sh          # Construcción en Render
 ├── frontend/              # Aplicación React
-├── colecciones/           # Colección HTTP de Bruno
-└── evidencias/            # Capturas de pruebas contra producción
+├── colecciones/
+│   ├── README.md          # Ejecución segura de Bruno
+│   └── clinica-veterinaria/ # 68 peticiones, entornos Local y Produccion
+└── evidencias/            # Directorio previsto para capturas reales
 ```
 
 ## Instalación y ejecución local
@@ -271,16 +275,16 @@ Por tratarse de una API académica con lecturas públicas, deben utilizarse úni
 
 ## Pruebas y comprobaciones
 
-Con el entorno virtual activo y PostgreSQL en ejecución, desde `backend/`:
+Con el entorno virtual activo y PostgreSQL en ejecución, desde `backend/`. Ejecutar `collectstatic` **antes** de las pruebas que necesitan los archivos estáticos; así se resolvió el fallo inicial de la suite sin modificar la lógica del backend:
 
 ```powershell
 python manage.py check
+python manage.py collectstatic --noinput
 python manage.py test
 python manage.py makemigrations --check --dry-run
-python manage.py collectstatic --noinput
 ```
 
-Resultados verificados el 2 de diciembre de 2026:
+Resultados confirmados durante la integración y el despliegue:
 
 | Comprobación | Resultado |
 | --- | --- |
@@ -290,9 +294,11 @@ Resultados verificados el 2 de diciembre de 2026:
 | Archivos estáticos | 154 recopilados, 444 posprocesados |
 | Raíz de la API y listas de recursos | HTTP 200 sin token |
 | `/api/yo/` sin token | HTTP 401 con `WWW-Authenticate: Bearer` |
-| Swagger | Versión 1.0.0, CRUD y acciones documentadas |
+| Swagger/OpenAPI | Versión 1.0.0, CRUD y acciones documentadas; validación estricta satisfactoria |
+| Integridad de la versión integrada | 32 archivos comparados por SHA-256; siete diferencias solo CRLF/LF; ninguna diferencia funcional detectada |
+| Escaneos de secretos | Ninguno detectado en los escaneos realizados; no son una garantía exhaustiva |
 
-La suite incluye pruebas de modelos, serializadores, permisos, identidad, endpoints, seguridad y concurrencia. Las 20 pruebas de regresión adicionales cubren, entre otros puntos, las cookies seguras, la integridad de las relaciones y las ediciones concurrentes desde Django Admin. Las pruebas automatizadas de Firebase utilizan mocks. La autenticación real se comprobó por separado en localhost con dos cuentas de Google: GET sin token (401), GET con token válido (200), token alterado (401), POST sin token (401), POST autenticado (201), PATCH propio (200) y rechazo de modificaciones ajenas (403, según la validación manual reportada).
+La suite incluye pruebas de modelos, serializadores, permisos, identidad, endpoints, seguridad y concurrencia. Las 20 pruebas de regresión adicionales cubren, entre otros puntos, las cookies seguras, la integridad de las relaciones y las ediciones concurrentes desde Django Admin. Las pruebas automatizadas de Firebase utilizan mocks. En localhost se comprobó por separado la autenticación real con dos cuentas Google y las respuestas 200, 201, 401 y 403. Esas escrituras locales no equivalen a pruebas de escritura en Render.
 
 **Incidencia local de Windows:** durante el desarrollo, Smart App Control bloqueó la extensión nativa `_rust.pyd` de Cryptography y una biblioteca del paquete `psycopg-binary`. El bloqueo de Cryptography dejó de reproducirse y se verificó la conexión real con Firebase. Para PostgreSQL se ha utilizado la implementación Python de Psycopg con `libpq` instalada en el sistema. En una terminal nueva, únicamente si se presenta este bloqueo y PostgreSQL 19 está instalado en esa ruta, se puede configurar:
 
@@ -301,32 +307,38 @@ $env:PATH = "C:\Program Files\PostgreSQL\19\bin;$env:PATH"
 $env:PSYCOPG_IMPL = "python"
 ```
 
-Estas variables son específicas del entorno local y no deben incorporarse a la configuración de producción. La autenticación real ya fue comprobada localmente y deberá volver a verificarse en Render. No es necesario desactivar las protecciones de Windows.
+Estas variables son específicas del entorno local y no deben incorporarse a la configuración de producción. La autenticación real ya fue comprobada localmente y `GET /api/yo/` respondió 200 con cada una de dos cuentas Google en Render; las escrituras autenticadas allí siguen pendientes. No es necesario desactivar las protecciones de Windows.
 
 ## Despliegue y seguridad
 
-La configuración utiliza Render para Django y PostgreSQL, Vercel para React y un proyecto Firebase compartido por el grupo. Render utilizará `backend/` como directorio raíz y Vercel `frontend/`. El Blueprint `render.yaml` y el script `backend/build.sh` ya están preparados: planes gratuitos, región Virginia, Python 3.13.18, Gunicorn con un worker, conexión interna a PostgreSQL y acceso externo a la base bloqueado inicialmente. Render generará la clave privada de Django. Las credenciales de Firebase se configurarán en el Dashboard. La validación estática de estos archivos fue satisfactoria; el primer build real en Linux permanece pendiente. Consulta [docs/RENDER.md](docs/RENDER.md) para los pasos de despliegue e inicialización administrativa.
+La configuración utiliza Render para Django y PostgreSQL, Vercel para React y un proyecto Firebase compartido por el grupo. El [Blueprint](render.yaml) fija `rootDir: backend`, un servicio web y PostgreSQL gestionado gratuitos; la conexión de base de datos es interna y el acceso externo está restringido. El [script de construcción](backend/build.sh) instala dependencias, recopila estáticos y aplica migraciones antes de iniciar Gunicorn. `SECRET_KEY` se genera en Render y las credenciales privadas de Firebase se configuran fuera del repositorio. El despliegue automático permanece desactivado para controlar los cambios iniciales. El proxy termina HTTPS; Django limita HSTS a una hora. Consulta [docs/RENDER.md](docs/RENDER.md).
+
+En el plan gratuito, el servicio web puede suspenderse tras 15 minutos sin tráfico y tardar aproximadamente un minuto en reactivarse; su sistema de archivos es efímero. PostgreSQL gratuito ofrece 1 GB, expira a los 30 días y no incluye respaldos automáticos. Los datos persistentes deben permanecer en PostgreSQL y se requiere planificar su continuidad antes del vencimiento. Fuente: [límites actuales de Render](https://render.com/docs/free).
+
+En Render se comprobó `GET` 200 para `/api/`, `/api/docs/`, `/api/schema/` y las tres listas; `/api/yo/` respondió 401 sin token y 200 con cada una de dos cuentas Google. El formulario de Django Admin es accesible, pero aún falta crear y verificar el superusuario de producción. No se han ejecutado escrituras veterinarias en Render.
 
 Antes de publicar y completar la entrega:
 
-- [ ] Revisar código, archivos rastreados e historial de Git para descartar secretos.
+- [ ] Completar la auditoría final de código, archivos e historial de Git; los escaneos realizados no detectaron secretos, pero no son exhaustivos.
 - [x] Configurar Firebase con Google y verificar la autenticación local.
-- [ ] Autorizar el dominio definitivo de Vercel en Firebase.
 - [x] Preparar el Blueprint de Render y el script de construcción.
-- [ ] Crear los servicios y comprobar el primer build real en Render.
+- [x] Crear los servicios y comprobar el despliegue del backend en Render.
 - [x] Preparar la configuración de seguridad de producción y las exclusiones de Git.
-- [ ] Verificar HTTPS, cookies, hosts y CORS en producción.
-- [ ] Configurar las variables de entorno de producción en Render y Vercel.
-- [ ] Verificar login, permisos y comunicación entre frontend y API desplegados.
-- [ ] Cargar al menos cinco registros ficticios por cada modelo veterinario en producción.
-- [ ] Completar la colección Bruno, las evidencias y `DECISIONES.md`.
-- [ ] Incorporar las URLs públicas al README y comprobar el repositorio público.
+- [ ] Verificar CORS con el dominio definitivo de Vercel y autorizarlo en Firebase.
+- [ ] Completar la integración frontend/API y sus comprobaciones de producción.
+- [ ] Crear y verificar el superusuario de producción.
+- [ ] Crear cinco propietarios, cinco mascotas y cinco citas ficticias en Render.
+- [ ] Completar CRUD, acciones y evidencias Bruno 401/201/403 en Render; probar paginación temporal solo en Local.
+- [ ] Publicar, revisar e integrar el pull request de Bruno; habilitar el despliegue automático cuando corresponda.
+- [ ] Confirmar la rotación de credenciales locales anteriormente expuestas y comprobar el repositorio público.
 
 Nunca se deben subir archivos `.env` reales, claves privadas de Firebase, tokens de sesión, contraseñas, entornos virtuales, bases de datos locales ni artefactos generados. Mantener las plantillas `.env.example` sin secretos y revisar tanto los cambios actuales como el historial del repositorio.
 
 ## Colección HTTP y evidencias
 
-La colección de Bruno se guardará en `colecciones/`, utilizando variables para la URL base, identificadores y tokens. Los tokens reales no se incluirán en los archivos versionados.
+La [colección Bruno](colecciones/clinica-veterinaria/) contiene **68 peticiones** y dos entornos, Local y Produccion. Se abrió correctamente, los entornos se reconocen tras corregir manualmente una coma faltante entre los nombres de secretos y se verificó la comunicación con Render. Las peticiones están separadas por lecturas, autenticación, carga, escrituras, seguridad, eliminaciones y paginación local. Los valores de los ID tokens de dos cuentas Google permanecen como secretos locales de Bruno; se utilizó temporalmente una página externa al repositorio para obtenerlos.
+
+Para ejecutarla, consultar primero [la guía de Bruno](colecciones/README.md), seleccionar el entorno y configurar los secretos localmente. **No ejecutar toda la colección con Runner.** Las escrituras en Render están bloqueadas por defecto; requieren autorización y habilitación manual temporal. Las 68 peticiones no equivalen a 68 pruebas ejecutadas: todavía no se han creado los cinco registros definitivos ni comprobado allí el CRUD veterinario.
 
 Las evidencias obligatorias deben obtenerse contra la URL pública de Render, no contra localhost:
 
@@ -340,7 +352,18 @@ Estas evidencias están pendientes y no deben exponer los tokens utilizados.
 
 ## Trabajo colaborativo
 
-El flujo de trabajo acordado utiliza issues, ramas por tarea, commits pequeños desde las cuentas individuales y pull requests revisados por otro integrante antes de integrar cambios en `main`. Las instrucciones de desarrollo con agentes están en `AGENTS.md` y `.agents/skills/`. Las decisiones de seguridad y las correcciones realizadas por el equipo se documentarán en `DECISIONES.md`, con una extensión máxima de una página.
+El backend se organizó en ocho ramas integradas en `main` mediante commits descriptivos y revisión por pull requests. Para publicar la versión integrada se utilizaron worktrees independientes y una auditoría previa de `b670df4`; se compararon 32 archivos fuente por SHA-256, con siete diferencias solo de finales de línea CRLF/LF y ninguna diferencia funcional detectada. El flujo utiliza issues y revisión de otro integrante antes de integrar cambios. Las decisiones y la supervisión del código generado por IA están en [DECISIONES.md](DECISIONES.md), limitado a una página.
+
+### Skills especializadas
+
+| Skill | Responsabilidad |
+| --- | --- |
+| [drf-endpoint](.agents/skills/drf-endpoint/SKILL.md) | Modelos, serializadores, vistas y contrato REST |
+| [firebase-security](.agents/skills/firebase-security/SKILL.md) | Tokens Firebase, identidad y propiedad |
+| [backend-testing](.agents/skills/backend-testing/SKILL.md) | Pruebas automatizadas de dominio y API |
+| [code-review](.agents/skills/code-review/SKILL.md) | Revisión de cambios, seguridad y regresiones |
+| [render-deployment](.agents/skills/render-deployment/SKILL.md) | Despliegue y configuración de producción |
+| [bruno-testing](.agents/skills/bruno-testing/SKILL.md) | Peticiones HTTP y evidencias |
 
 ## Integrantes
 

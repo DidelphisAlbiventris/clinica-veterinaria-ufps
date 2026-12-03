@@ -1,0 +1,38 @@
+meta {
+  name: creado_por inmutable
+  type: http
+  seq: 48
+}
+
+patch {
+  url: {{base_url}}/api/propietarios/{{id_prop_1}}/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token_usuario_a}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "creado_por": 999999
+  }
+}
+
+script:pre-request {
+  if (bru.getEnvVar("base_url") !== "http://127.0.0.1:8000" && (bru.getEnvVar("base_url") !== "https://clinica-veterinaria-api-bn5b.onrender.com" || bru.getEnvVar("habilitar_escrituras_render") !== "SI_MANUAL")) {
+    throw new Error("Escritura en Render bloqueada. Habilitar solo para ejecución manual autorizada.");
+  }
+}
+
+tests {
+  test("HTTP y contrato", function () {
+    expect(res.getStatus()).to.equal(200);
+    const b = res.getBody();
+    expect(b.id).to.be.a("number");
+    expect(b).to.include.all.keys("nombre", "documento", "telefono", "correo", "creado_por", "creador_nombre");
+    expect(res.getBody().creado_por).to.equal(Number(bru.getEnvVar("id_usuario_a")));
+  });
+}

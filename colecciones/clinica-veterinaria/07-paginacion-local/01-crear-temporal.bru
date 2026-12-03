@@ -1,0 +1,38 @@
+meta {
+  name: Crear propietario temporal local
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/propietarios/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token_usuario_a}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "nombre": "Paginación Bruno {{indice_temporal}}",
+    "documento": "{{marcador}}-TEMP-{{indice_temporal}}",
+    "telefono": "3000000000"
+  }
+}
+
+script:pre-request {
+  if (bru.getEnvVar("base_url") !== "http://127.0.0.1:8000") {
+    throw new Error("La prueba de paginación solo se permite en Local.");
+  }
+}
+
+tests {
+  test("Crea temporal", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().documento).to.equal(bru.getEnvVar("marcador") + "-TEMP-" + bru.getEnvVar("indice_temporal"));
+    bru.setEnvVar("id_prop_temporal_" + bru.getEnvVar("indice_temporal"), res.getBody().id);
+  });
+}

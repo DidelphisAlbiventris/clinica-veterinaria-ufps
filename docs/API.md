@@ -1,16 +1,16 @@
 Contrato de API — Clínica Veterinaria
-Versión prevista: 1.0.0
-Estado: endpoints veterinarios y autenticación Firebase implementados y verificados localmente. Despliegue y validación en producción pendientes.
+Versión: 1.0.0
+Estado: contrato implementado en el backend desplegado (commit `b670df4`). Pruebas automatizadas completas; comprobaciones HTTP de lectura y autenticación realizadas en producción. Escrituras veterinarias y evidencias Bruno en producción pendientes.
 Fuente de requisitos: docs/REQUISITOS.md.
 
-Este documento define la interfaz acordada entre el backend Django REST Framework y el frontend React. Debe actualizarse cuando se aprueben cambios en el contrato. Swagger y las pruebas deberán coincidir con esta especificación una vez implementada.
+Este documento define la interfaz acordada entre el backend Django REST Framework y el frontend React. Esta actualización documenta el estado verificado; no cambia rutas, campos ni reglas funcionales. Swagger y las pruebas automatizadas corresponden a la versión 1.0.0.
 1. Conexión
 Entorno	URL base del backend
 Local	http://127.0.0.1:8000
-Producción	URL pública de Render (pendiente de asignación)
+Producción	https://clinica-veterinaria-api-bn5b.onrender.com
 
 
-Todas las rutas REST comienzan con /api/ y terminan con /.
+Todas las rutas REST comienzan con /api/ y terminan con /. La raíz del sitio `/` devuelve 404 intencionalmente: la raíz de la API es `/api/`. Swagger está en [producción](https://clinica-veterinaria-api-bn5b.onrender.com/api/docs/) y el esquema OpenAPI en [producción](https://clinica-veterinaria-api-bn5b.onrender.com/api/schema/).
 - Formato de peticiones y respuestas: JSON (salvo respuestas sin cuerpo y esquema OpenAPI).
 - Content-Type: application/json para peticiones con cuerpo JSON.
 - Codificación UTF-8.
@@ -44,7 +44,7 @@ Respuesta 200:
 {
   "id": 3,
   "nombre": "Usuario de prueba",
-  "correo": "usuario@example.com"
+  "correo": "usuario.prueba@example.com"
 }
 id corresponde al usuario interno Django, no al UID de Firebase. Comparar este valor con creado_por para mostrar u ocultar controles de edición, eliminación y cancelación. El backend siempre comprueba los permisos independientemente de la interfaz.
 4. Endpoints
@@ -187,7 +187,7 @@ Crear cita
 POST /api/citas/
 {
   "mascota": 2,
-  "fecha_hora": "2026-12-15T14:30:00-05:00",
+  "fecha_hora": "2027-01-15T14:30:00-05:00",
   "motivo": "Vacunación anual",
   "costo": "45000.00"
 }
@@ -198,7 +198,7 @@ Respuesta 201:
   "id": 5,
   "mascota": 2,
   "mascota_nombre": "Max",
-  "fecha_hora": "2026-12-15T14:30:00-05:00",
+  "fecha_hora": "2027-01-15T14:30:00-05:00",
   "motivo": "Vacunación anual",
   "estado": "programada",
   "costo": "45000.00",
@@ -229,7 +229,7 @@ GET /api/citas/?estado=programada
 GET /api/citas/?mascota=2
 GET /api/citas/?search=vacunación
 GET /api/citas/?ordering=-costo
-GET /api/citas/?fecha_hora__date__gte=2026-12-01&fecha_hora__date__lte=2026-12-31
+GET /api/citas/?fecha_hora__date__gte=2027-01-01&fecha_hora__date__lte=2027-01-31
 GET /api/citas/?estado=programada&ordering=fecha_hora&page=1
 Codificar los parámetros mediante URLSearchParams o mecanismo equivalente en el frontend.
 8. Acciones personalizadas
@@ -331,25 +331,24 @@ Los ejemplos ilustran el formato previsto; el texto exacto puede variar. El fron
 - Usar HTTPS para el backend en producción.
 - No incluir claves de servicio de Firebase ni credenciales de PostgreSQL en el frontend.
 - La API académica permite lecturas públicas de datos de contacto y citas. Usar exclusivamente registros ficticios, nunca datos personales o clínicos reales.
-13. Documentación y estado de implementación
-Componente	Estado al 2 de diciembre de 2026
-Django y PostgreSQL	Verificados localmente
-Django Admin	Verificado localmente
-IdentidadFirebase	Implementada y migrada; resolución por UID y concurrencia cubiertas por pruebas
-/api/docs/ y /api/schema/	Públicos; versión 1.0.0 y autenticación Bearer JWT documentada
-Modelos veterinarios	Implementados con restricciones de integridad y relaciones protegidas
-Serializadores y validaciones REST	Implementados; campos protegidos y nombres derivados de solo lectura
-Autenticación Firebase y permisos	Implementados; pruebas automatizadas con mocks e integración local real reportada
-CRUD, filtros y acciones	Implementados y cubiertos por pruebas automatizadas
-Render, Vercel y pruebas de integración	Pendientes de verificación
+13. Documentación y estado de verificación
 
+Implementado en `b670df4`: modelos y CRUD de propietarios, mascotas y citas; serializadores con campos explícitos y protegidos; filtros, búsqueda, ordenación y paginación de diez; historial, cancelación, permisos por creador y autenticación Firebase ID token. El costo se representa como cadena decimal con dos posiciones. No se modificó la lógica de los endpoints en esta etapa.
 
-Documentación interactiva: /api/docs/. Esquema OpenAPI: /api/schema/, versión 1.0.0, Bearer JWT.
+Verificado fuera de producción: 105/105 pruebas automatizadas aprobadas en PostgreSQL local, `manage.py check` satisfactorio, sin migraciones nuevas por generar y validación estricta del esquema OpenAPI satisfactoria. Las pruebas automatizadas simulan Firebase; la autenticación real se había comprobado localmente con dos cuentas Google. Los escaneos realizados no detectaron secretos, sin garantizar que cualquier escaneo sea exhaustivo.
 
-La autenticación local con Firebase real se verificó manualmente con dos cuentas Google distintas, mediante una página HTML temporal fuera del repositorio. Se reportaron GET /api/yo/ sin token (401), con token válido (200) y alterado (401); POST de propietario sin token (401) y autenticado (201); PATCH propio (200) y rechazo sobre registros ajenos (403). Las pruebas automatizadas utilizan mocks y no requieren tokens reales ni acceso externo a Firebase.
+Comprobaciones HTTP efectivamente realizadas en Render:
 
-Siguen pendientes la preparación y el despliegue en Render, la integración con Vercel, las pruebas de producción y las evidencias oficiales de Bruno contra Render. Las comprobaciones locales no sustituyen esas evidencias.
+| Petición o acceso | Resultado |
+| --- | --- |
+| GET `/api/`, `/api/docs/`, `/api/schema/` | 200 cada uno |
+| GET `/api/propietarios/`, `/api/mascotas/`, `/api/citas/` | 200 cada uno |
+| GET `/api/yo/` sin token | 401 |
+| GET `/api/yo/` con la primera y la segunda cuenta Google | 200 para cada cuenta |
+| Formulario de Django Admin | Accesible; aún falta crear y verificar el superusuario de producción |
 
-Seguridad de despliegue: con DEBUG=False las cookies son Secure y HSTS se limita a una hora, sin preload ni subdominios. En Render se reconoce X-Forwarded-Proto y se delega la redirección HTTP a HTTPS al proxy; fuera de Render Django realiza la redirección. No exponer directamente el proceso confiando en cabeceras de clientes. Verificar HTTPS, URLs paginadas, CSRF de Admin y ausencia de bucles al desplegar. Referencias: [TLS de Render](https://render.com/docs/tls), [proxy de Render](https://render.com/tutorials/web-service-vs-static-site/web-services).
+La colección Bruno tiene 68 peticiones y entornos Local y Produccion; se abrió correctamente, sus entornos se reconocen y se comprobó su comunicación con Render. La coma faltante entre nombres de variables secretas se corrigió manualmente en ambos entornos. Los ID tokens se gestionan como secretos locales de Bruno. Consulta [la guía de ejecución](../colecciones/README.md); no ejecutar toda la colección de una vez ni almacenar tokens en archivos versionados.
 
-Antes de considerar el contrato implementado, verificar las rutas, campos, permisos, paginación y errores mediante pruebas automatizadas, Swagger y Bruno. La colección Bruno debe utilizar variables para URL, identificadores y tokens secretos.
+Pendiente: escrituras veterinarias en producción, cinco registros ficticios por modelo, pruebas CRUD y acciones contra Render, comprobación local de paginación y capturas reales de POST 401, POST 201 y modificación ajena 403. No existen aún esas evidencias. También faltan integración con React/Vercel, CORS y autorización del dominio definitivo en Firebase.
+
+Seguridad de despliegue: con `DEBUG=False` las cookies son Secure y HSTS se limita a una hora, sin preload ni subdominios. En Render se reconoce `X-Forwarded-Proto` y se delega la redirección HTTP a HTTPS al proxy; fuera de Render Django realiza la redirección. No exponer directamente el proceso confiando en cabeceras de clientes. Referencias: [TLS de Render](https://render.com/docs/tls), [proxy de Render](https://render.com/tutorials/web-service-vs-static-site/web-services).

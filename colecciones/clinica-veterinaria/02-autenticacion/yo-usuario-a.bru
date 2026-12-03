@@ -1,0 +1,23 @@
+meta {
+  name: Yo - usuario A
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{base_url}}/api/yo/
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token_usuario_a}}
+}
+
+tests {
+  test("HTTP y contrato", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.include.all.keys("id", "nombre", "correo");
+    bru.setEnvVar("id_usuario_a", res.getBody().id);
+  });
+}

@@ -1,0 +1,37 @@
+meta {
+  name: Evidencia 401 - sin token
+  type: http
+  seq: 40
+}
+
+post {
+  url: {{base_url}}/api/citas/
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "mascota": "{{id_pet_5}}",
+    "fecha_hora": "{{fecha_cita_5}}",
+    "motivo": "{{marcador}} Control veterinario 5",
+    "costo": "50000.00"
+  }
+}
+
+script:pre-request {
+  if (bru.getEnvVar("base_url") !== "http://127.0.0.1:8000" && (bru.getEnvVar("base_url") !== "https://clinica-veterinaria-api-bn5b.onrender.com" || bru.getEnvVar("habilitar_escrituras_render") !== "SI_MANUAL")) {
+    throw new Error("Escritura en Render bloqueada. Habilitar solo para ejecución manual autorizada.");
+  }
+}
+
+tests {
+  test("HTTP y contrato", function () {
+    expect(res.getStatus()).to.equal(401);
+    expect(res.getBody()).to.have.property("detail");
+  });
+}

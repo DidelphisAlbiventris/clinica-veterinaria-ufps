@@ -1,0 +1,18 @@
+meta {
+  name: Esquema OpenAPI
+  type: http
+  seq: 62
+}
+
+get {
+  url: {{base_url}}/api/schema/
+  body: none
+  auth: none
+}
+
+tests {
+  test("HTTP esperado", function () {
+    expect(res.getStatus()).to.equal(200);
+    
+  });
+}

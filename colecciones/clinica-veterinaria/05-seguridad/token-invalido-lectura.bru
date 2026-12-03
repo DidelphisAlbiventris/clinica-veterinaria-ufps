@@ -1,0 +1,22 @@
+meta {
+  name: Token inválido en lectura pública
+  type: http
+  seq: 63
+}
+
+get {
+  url: {{base_url}}/api/propietarios/
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer token-alterado-de-prueba
+}
+
+tests {
+  test("HTTP esperado", function () {
+    expect(res.getStatus()).to.equal(401);
+    expect(res.getBody()).to.have.property("detail");
+  });
+}

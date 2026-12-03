@@ -1,0 +1,22 @@
+meta {
+  name: Paginación local - página 2
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/api/propietarios/?search={{marcador}}-TEMP-&page=2
+  body: none
+  auth: none
+}
+
+tests {
+  test("Segunda página", function () {
+    expect(res.getStatus()).to.equal(200);
+    const b = res.getBody();
+    expect(b.count).to.be.at.least(11);
+    expect(b.results).to.be.an("array");
+    expect(b.results.length).to.be.at.least(1);
+    expect(b.previous).to.be.a("string");
+  });
+}
