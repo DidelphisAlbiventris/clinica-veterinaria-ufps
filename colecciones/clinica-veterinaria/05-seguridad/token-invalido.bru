@@ -1,0 +1,22 @@
+meta {
+  name: Token inválido - yo
+  type: http
+  seq: 44
+}
+
+get {
+  url: {{base_url}}/api/yo/
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer token-alterado-de-prueba
+}
+
+tests {
+  test("HTTP y contrato", function () {
+    expect(res.getStatus()).to.equal(401);
+    expect(res.getBody()).to.have.property("detail");
+  });
+}

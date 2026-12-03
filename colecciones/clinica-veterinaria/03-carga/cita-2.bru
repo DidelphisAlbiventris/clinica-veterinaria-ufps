@@ -1,0 +1,42 @@
+meta {
+  name: Crear cita ficticia 2
+  type: http
+  seq: 30
+}
+
+post {
+  url: {{base_url}}/api/citas/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token_usuario_a}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "mascota": "{{id_pet_2}}",
+    "fecha_hora": "{{fecha_cita_2}}",
+    "motivo": "{{marcador}} Control veterinario 2",
+    "costo": "20000.00"
+  }
+}
+
+script:pre-request {
+  if (bru.getEnvVar("base_url") !== "http://127.0.0.1:8000" && (bru.getEnvVar("base_url") !== "https://clinica-veterinaria-api-bn5b.onrender.com" || bru.getEnvVar("habilitar_escrituras_render") !== "SI_MANUAL")) {
+    throw new Error("Escritura en Render bloqueada. Habilitar solo para ejecución manual autorizada.");
+  }
+}
+
+tests {
+  test("HTTP y contrato", function () {
+    expect(res.getStatus()).to.equal(201);
+    const b = res.getBody();
+    expect(b.id).to.be.a("number");
+    expect(b).to.include.all.keys("mascota", "fecha_hora", "motivo", "estado", "costo", "creado_por");
+    expect(res.getBody().estado).to.equal("programada");
+    bru.setEnvVar("id_cita_2", res.getBody().id);
+  });
+}

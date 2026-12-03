@@ -1,0 +1,38 @@
+meta {
+  name: Nacimiento futuro
+  type: http
+  seq: 54
+}
+
+post {
+  url: {{base_url}}/api/mascotas/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token_usuario_a}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "nombre": "Inválida",
+    "especie": "perro",
+    "fecha_nacimiento": "2099-01-01",
+    "propietario": "{{id_prop_1}}"
+  }
+}
+
+script:pre-request {
+  if (bru.getEnvVar("base_url") !== "http://127.0.0.1:8000" && (bru.getEnvVar("base_url") !== "https://clinica-veterinaria-api-bn5b.onrender.com" || bru.getEnvVar("habilitar_escrituras_render") !== "SI_MANUAL")) {
+    throw new Error("Escritura en Render bloqueada. Habilitar solo para ejecución manual autorizada.");
+  }
+}
+
+tests {
+  test("HTTP y contrato", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody()).to.have.property("fecha_nacimiento");
+  });
+}

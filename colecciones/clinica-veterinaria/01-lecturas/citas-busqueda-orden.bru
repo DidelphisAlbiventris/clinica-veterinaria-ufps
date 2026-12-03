@@ -1,0 +1,21 @@
+meta {
+  name: Citas - búsqueda y orden
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{base_url}}/api/citas/?search={{marcador}}&ordering=-costo&page=1
+  body: none
+  auth: none
+}
+
+tests {
+  test("HTTP y contrato", function () {
+    expect(res.getStatus()).to.equal(200);
+    const b = res.getBody();
+    expect(b).to.have.all.keys("count", "next", "previous", "results");
+    expect(b.results).to.be.an("array");
+    expect(b.results.length).to.be.at.most(10);
+  });
+}

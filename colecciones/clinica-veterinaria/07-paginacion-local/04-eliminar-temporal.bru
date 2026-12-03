@@ -1,0 +1,27 @@
+meta {
+  name: Eliminar propietario temporal local
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{base_url}}/api/propietarios/{{id_temporal_eliminar}}/
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token_usuario_a}}
+}
+
+script:pre-request {
+  if (bru.getEnvVar("base_url") !== "http://127.0.0.1:8000") {
+    throw new Error("El borrado de temporales solo se permite en Local.");
+  }
+}
+
+tests {
+  test("Elimina solo el ID temporal seleccionado", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
