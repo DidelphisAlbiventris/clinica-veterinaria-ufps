@@ -2,7 +2,7 @@ from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from .models import Cita, Mascota, Propietario
+from .models import Cita, Mascota, Propietario, validar_telefono
 
 
 class NombreCreadorField(serializers.CharField):
@@ -18,7 +18,16 @@ class CostoCitaField(serializers.DecimalField):
     """Documenta la representación decimal textual sin cambiar el contrato JSON."""
 
 
+@extend_schema_field({
+    "type": "string", "pattern": r"^\+?[0-9]+$", "maxLength": 20,
+    "description": "Dígitos ASCII, con un único signo + opcional al inicio.",
+})
+class TelefonoField(serializers.CharField):
+    """Conserva espacios de entrada para rechazarlos con el validador del modelo."""
+
+
 class PropietarioSerializer(serializers.ModelSerializer):
+    telefono = TelefonoField(max_length=20, trim_whitespace=False, validators=[validar_telefono])
     creador_nombre = NombreCreadorField(
         source="creado_por.get_full_name", read_only=True
     )

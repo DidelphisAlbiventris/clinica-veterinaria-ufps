@@ -68,7 +68,7 @@ def convertir_conflicto_integridad(error):
 
 
 EJEMPLOS_ENTRADA = {
-    "Propietario": {"nombre": "Ana", "documento": "DOC-000001", "telefono": "+57 300 000 0001",
+    "Propietario": {"nombre": "Ana", "documento": "DOC-000001", "telefono": "+573000000001",
                     "correo": "ana@example.com"},
     "Mascota": {"nombre": "Luna", "especie": "gato", "raza": "", "fecha_nacimiento": "2022-05-18",
                 "propietario": 1},

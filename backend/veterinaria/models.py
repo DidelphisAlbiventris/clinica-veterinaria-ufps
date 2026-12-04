@@ -9,8 +9,8 @@ from django.utils import timezone
 
 
 validar_telefono = RegexValidator(
-    regex=r"^[+()0-9 .-]*[0-9][+()0-9 .-]*$",
-    message="El teléfono debe contener al menos un dígito y no puede incluir letras.",
+    regex=r"\A\+?[0-9]+\Z",
+    message="Ingrese un número telefónico válido. Solo se permiten dígitos y un signo + opcional al inicio",
 )
 
 
@@ -27,7 +27,7 @@ class Propietario(models.Model):
     )
 
     def clean_fields(self, exclude=None):
-        for campo in ("nombre", "documento", "telefono", "correo"):
+        for campo in ("nombre", "documento", "correo"):
             valor = getattr(self, campo)
             if isinstance(valor, str):
                 setattr(self, campo, valor.strip())
