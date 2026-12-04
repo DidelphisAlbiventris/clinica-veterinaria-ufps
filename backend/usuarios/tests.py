@@ -461,20 +461,20 @@ class PermisosFirebaseTests(FirebaseSimuladoMixin, TestCase):
         self.assertEqual(api_settings.PAGE_SIZE, 10)
 
     @override_settings(FIREBASE_PROJECT_ID="", FIREBASE_SERVICE_ACCOUNT_JSON="")
-    def test_lecturas_publicas_sin_configurar_firebase(self):
+    def test_lecturas_sin_token_son_401_sin_configurar_firebase(self):
         for metodo in ("get", "head", "options"):
             for ruta in ("/recurso/", f"/recurso/{self.otro.pk}/"):
                 with self.subTest(metodo=metodo, ruta=ruta):
-                    self.assertEqual(getattr(self.cliente, metodo)(ruta).status_code, 200)
+                    self.assertEqual(getattr(self.cliente, metodo)(ruta).status_code, 401)
         self.cargador.assert_not_called()
 
-    def test_lectura_publica_con_token_invalido_es_401(self):
+    def test_lectura_con_token_invalido_es_401(self):
         self.auth.verify_id_token.side_effect = self.auth.InvalidIdTokenError("token-alterado")
         for metodo in ("get", "head", "options"):
             respuesta = getattr(self.cliente, metodo)("/recurso/", HTTP_AUTHORIZATION="Bearer falso")
             self.assertEqual(respuesta.status_code, 401)
 
-    def test_lectura_publica_con_token_y_servicio_no_disponible_es_503(self):
+    def test_lectura_con_token_y_servicio_no_disponible_es_503(self):
         self.auth.verify_id_token.side_effect = self.auth.CertificateFetchError("sin-red")
         self.assertEqual(self.cliente.get("/recurso/", HTTP_AUTHORIZATION="Bearer falso").status_code, 503)
 
@@ -518,8 +518,10 @@ class PermisosFirebaseTests(FirebaseSimuladoMixin, TestCase):
 
     def test_cookie_admin_y_basic_no_autentican_api(self):
         self.cliente.force_login(self.usuario)
-        self.assertEqual(self.cliente.post("/recurso/").status_code, 401)
-        self.assertEqual(self.cliente.post("/recurso/", HTTP_AUTHORIZATION="Basic dTpw").status_code, 401)
+        for metodo in ("get", "head", "options", "post"):
+            self.assertEqual(getattr(self.cliente, metodo)("/recurso/").status_code, 401)
+            self.assertEqual(getattr(self.cliente, metodo)(
+                "/recurso/", HTTP_AUTHORIZATION="Basic dTpw").status_code, 401)
         self.auth.verify_id_token.assert_not_called()
 
     def test_permiso_objeto_para_metodos_seguros_y_anonimos(self):
@@ -531,8 +533,17 @@ class PermisosFirebaseTests(FirebaseSimuladoMixin, TestCase):
             peticion = SimpleNamespace(method=metodo, user=AnonymousUser())
             self.assertEqual(
                 permiso.has_object_permission(peticion, None, objeto),
-                metodo in ("GET", "HEAD", "OPTIONS"),
+                False,
             )
+
+    def test_permiso_objeto_exige_autoria_en_todos_los_metodos(self):
+        permiso = IsOwnerOrReadOnly()
+        objeto = SimpleNamespace(creado_por_id=self.usuario.pk)
+        for metodo in ("GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"):
+            for usuario, permitido in ((self.usuario, True), (self.otro, False)):
+                with self.subTest(metodo=metodo, usuario=usuario.pk):
+                    peticion = SimpleNamespace(method=metodo, user=usuario)
+                    self.assertEqual(permiso.has_object_permission(peticion, None, objeto), permitido)
 
 
 class DocumentacionYAdminTests(FirebaseSimuladoMixin, TestCase):
@@ -554,7 +565,7 @@ class DocumentacionYAdminTests(FirebaseSimuladoMixin, TestCase):
         self.assertEqual(respuesta.status_code, 200)
         esquema = respuesta.json()
         self.assertEqual(esquema["info"]["title"], "API Clínica Veterinaria")
-        self.assertEqual(esquema["info"]["version"], "1.0.0")
+        self.assertEqual(esquema["info"]["version"], "2.0.0")
         self.assertEqual(esquema["components"]["securitySchemes"], {
             "firebaseBearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
         })

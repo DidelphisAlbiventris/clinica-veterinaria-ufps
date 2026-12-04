@@ -1,5 +1,5 @@
 meta {
-  name: citas - detalle público
+  name: citas - detalle propio
   type: http
   seq: 8
 }
@@ -8,6 +8,10 @@ get {
   url: {{base_url}}/api/citas/{{id_cita_1}}/
   body: none
   auth: none
+}
+
+headers {
+  Authorization: Bearer {{token_usuario_a}}
 }
 
 tests {

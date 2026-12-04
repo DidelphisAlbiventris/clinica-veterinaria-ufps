@@ -1,0 +1,22 @@
+meta {
+  name: mascotas-detalle-ajeno
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{base_url}}/api/mascotas/{{id_pet_1}}/
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token_usuario_b}}
+}
+
+tests {
+  test("Contrato privado", function () {
+    expect(res.getStatus()).to.equal(404);
+    expect(res.getBody()).to.have.property("detail");
+  });
+}

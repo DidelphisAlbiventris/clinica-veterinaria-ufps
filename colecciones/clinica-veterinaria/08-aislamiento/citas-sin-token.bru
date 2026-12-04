@@ -1,0 +1,18 @@
+meta {
+  name: citas-sin-token
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{base_url}}/api/citas/
+  body: none
+  auth: none
+}
+
+tests {
+  test("Contrato privado", function () {
+    expect(res.getStatus()).to.equal(401);
+    expect(res.getBody()).to.have.property("detail");
+  });
+}

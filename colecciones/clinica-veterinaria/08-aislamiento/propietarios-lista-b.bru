@@ -1,0 +1,24 @@
+meta {
+  name: propietarios-lista-b
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/api/propietarios/
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token_usuario_b}}
+}
+
+tests {
+  test("Contrato privado", function () {
+    expect(res.getStatus()).to.equal(200);
+    const b = res.getBody();
+    expect(b).to.have.all.keys("count", "next", "previous", "results");
+    expect(b.results.every(r => String(r.creado_por) === String(bru.getEnvVar("id_usuario_b")))).to.equal(true);
+  });
+}

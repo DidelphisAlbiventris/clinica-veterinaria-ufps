@@ -1,5 +1,5 @@
 meta {
-  name: mascotas - detalle público
+  name: mascotas - detalle propio
   type: http
   seq: 6
 }
@@ -8,6 +8,10 @@ get {
   url: {{base_url}}/api/mascotas/{{id_pet_1}}/
   body: none
   auth: none
+}
+
+headers {
+  Authorization: Bearer {{token_usuario_a}}
 }
 
 tests {

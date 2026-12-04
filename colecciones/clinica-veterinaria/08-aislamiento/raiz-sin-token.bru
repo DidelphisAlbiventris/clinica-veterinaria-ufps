@@ -1,0 +1,17 @@
+meta {
+  name: raiz-sin-token
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{base_url}}/api/
+  body: none
+  auth: none
+}
+
+tests {
+  test("Contrato privado", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+}

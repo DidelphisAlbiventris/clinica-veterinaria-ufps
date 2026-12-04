@@ -6,7 +6,7 @@ description: >-
 
 # bruno-testing
 ## Procedimiento
-1. Consultar docs/API.md y requisitos pertinentes. Presentar plan antes de editar la colección.
+1. Consultar docs/API.md y requisitos pertinentes. Presentar plan antes de editar la colección. Autenticar todas las lecturas veterinarias y /api/; Swagger/OpenAPI permanecen públicos. Probar listados propios, detalle ajeno 404, relaciones ajenas 400 e historial propio. Conservar trazabilidad de las evidencias del contrato original.
 2. Mantener colecciones/clinica-veterinaria/ organizada por autenticacion, propietarios, mascotas, citas y seguridad. Usar formato compatible con la versión instalada de Bruno.
 3. Definir entornos Local y Produccion con base_url e identificadores de prueba. Usar variables secretas de Bruno para token_usuario_a y token_usuario_b; no guardar sus valores en archivos .bru ni en Git.
 4. Crear peticiones con métodos, rutas, cuerpos válidos y aserciones de estado/JSON según contrato. Usar fechas futuras para crear citas y datos ficticios.
