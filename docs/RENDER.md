@@ -10,7 +10,7 @@ Este procedimiento prepara el backend de la clínica para un Blueprint con un se
 | Base de datos | PostgreSQL, `free`, región `virginia`, `ipAllowList: []` |
 | Construcción | `bash build.sh`: instalar dependencias, `collectstatic`, `migrate` |
 | Arranque | Gunicorn WSGI en `0.0.0.0:${PORT:-10000}`, un worker |
-| Salud | `GET /api/`, ruta pública |
+| Salud | `GET /api/docs/`, ruta pública sin token |
 | Despliegues posteriores | Manuales (`autoDeployTrigger: off`) |
 
 `DATABASE_URL` referencia la URL **interna** de PostgreSQL. `ipAllowList: []` impide conexiones por la URL externa, sin bloquear la comunicación interna entre el servicio y la base de datos en la misma región. El script ejecuta migraciones durante cada construcción porque `preDeployCommand` no está disponible en el plan gratuito. Antes de aplicar una migración nueva, revisar sus operaciones: una migración ejecutada durante la construcción puede persistir aunque el despliegue no termine correctamente. No hay creación automática de administradores ni carga automática de datos.
@@ -38,7 +38,7 @@ Render define automáticamente `RENDER=true` y `RENDER_EXTERNAL_HOSTNAME`; el pr
 
 1. Revisar que el repositorio no incluya secretos ni archivos locales; publicar el código solo cuando se autorice. Confirmar que el nombre del servicio y el de la base de datos sean únicos. Si cambia el nombre del servicio, cambiar también `fromService.name` en el Blueprint.
 2. En Render, crear una instancia de Blueprint a partir del repositorio. Verificar que ambos recursos figuren como `free` y en `virginia` antes de aplicar. Proporcionar `FIREBASE_PROJECT_ID` y `FIREBASE_SERVICE_ACCOUNT_JSON` en los campos privados solicitados. Aplicar el Blueprint inicia el primer despliegue.
-3. Revisar el log de construcción: instalación de dependencias, archivos estáticos y migraciones. Confirmar la versión de Python. El arranque debe mostrar Gunicorn escuchando en el puerto asignado y el health check `/api/` debe responder correctamente. El acceso externo a PostgreSQL debe seguir bloqueado.
+3. Revisar el log de construcción: instalación de dependencias, archivos estáticos y migraciones. Confirmar la versión de Python. El arranque debe mostrar Gunicorn escuchando en el puerto asignado y el health check `/api/docs/` debe responder correctamente sin token. El acceso externo a PostgreSQL debe seguir bloqueado.
 4. Comprobar por HTTPS `/api/`, `/api/docs/`, `/api/schema/` y `/admin/`. Verificar que Admin cargue sus archivos estáticos y que el inicio de sesión no presente errores de CSRF ni bucles de redirección. Comprobar `DEBUG=False`, cookies Secure y encabezado HSTS sin exponer secretos en las capturas.
 
 ## Crear el primer superusuario sin Shell de Render
@@ -69,7 +69,7 @@ El plan gratuito no ofrece Shell. Usar una estación de trabajo controlada con e
 2. Con `POST /api/propietarios/`, crear al menos cinco propietarios ficticios con documentos únicos como `DEMO-001` a `DEMO-005` y correos bajo `example.com`. Alternar las dos cuentas autenticadas para que haya distintos creadores. Guardar los IDs devueltos.
 3. Con `POST /api/mascotas/`, crear al menos cinco mascotas ficticias vinculadas a los IDs anteriores. Incluir distintas especies y fechas de nacimiento no futuras. Guardar los IDs devueltos.
 4. Con `POST /api/citas/`, crear al menos cinco citas para esas mascotas, con fechas y horas futuras, motivos ficticios y costos válidos. Alternar creadores. Para comprobar estados, cancelar una cita propia mediante la acción de la API y, si se necesita una cita atendida, cambiarla manualmente en Django Admin según las reglas del proyecto. No reutilizar una pareja de mascota y fecha para dos citas programadas.
-5. Consultar los tres listados públicos y comprobar al menos cinco registros de cada modelo, sus relaciones, diversos estados y `creado_por`. Las listas están paginadas a diez registros; recorrer páginas si hace falta. Conservar en `colecciones/` las peticiones Bruno sin secretos y obtener las evidencias finales contra Render.
+5. Consultar los tres listados con el token de cada creador y comprobar sus registros, relaciones, estados y `creado_por`. Las listas están paginadas a diez registros propios; recorrer páginas si hace falta. Conservar en `colecciones/` las peticiones Bruno sin secretos y obtener las evidencias finales contra Render.
 
 ## Incorporar posteriormente Vercel
 
