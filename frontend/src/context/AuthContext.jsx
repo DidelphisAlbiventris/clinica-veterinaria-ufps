@@ -10,13 +10,11 @@ export const useAuth = () => useContext(AuthContext);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);          // datos de Google: nombre, foto
   const [cargando, setCargando] = useState(true);  // Firebase aún restaura la sesión
-  const [yo, setYo] = useState(null);              // usuario según /api/yo/ (id de Django)
-  const [yoCargando, setYoCargando] = useState(false);
+  const [identidad, setIdentidad] = useState({ uid: null, yo: null });
 
   useEffect(() => {
     return onAuthStateChanged(auth, (fb) => {
       setUser(fb ? { uid: fb.uid, nombre: fb.displayName, foto: fb.photoURL, email: fb.email } : null);
-      if (!fb) setYo(null);
       setCargando(false);
     });
   }, []);
@@ -25,14 +23,15 @@ export function AuthProvider({ children }) {
   const uid = user?.uid;
   useEffect(() => {
     if (!uid) return;
-    let cancelado = false;
-    setYoCargando(true);
-    api("/api/yo/", { auth: true })
-      .then((d) => !cancelado && setYo(d))
-      .catch(() => !cancelado && setYo(null))
-      .finally(() => !cancelado && setYoCargando(false));
-    return () => { cancelado = true; };
+    const controller = new AbortController();
+    api("/api/yo/", { uid, signal: controller.signal })
+      .then((yo) => setIdentidad({ uid, yo }))
+      .catch(() => { if (!controller.signal.aborted) setIdentidad({ uid, yo: null }); });
+    return () => controller.abort();
   }, [uid]);
+
+  const yo = identidad.uid === uid ? identidad.yo : null;
+  const yoCargando = !!uid && identidad.uid !== uid;
 
   const login = () => signInWithPopup(auth, new GoogleAuthProvider());
   const logout = () => signOut(auth);

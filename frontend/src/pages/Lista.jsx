@@ -8,7 +8,7 @@ import Estado from "../components/Estado";
 import Paginacion from "../components/Paginacion";
 import BotonesCita from "../components/BotonesCita";
 
-// Req. 1 (lista pública de citas) y req. 8 (acciones solo en las tuyas)
+// Lista de citas propias y acciones permitidas por la API.
 export default function Lista() {
   const { user, yo } = useAuth();
   const [params, setParams] = useSearchParams();
@@ -70,13 +70,13 @@ export default function Lista() {
                   {formatoFecha(c.fecha_hora)}
                   <small className="subtexto" title={c.creador_nombre}>{esMio(c, yo) ? "creada por ti" : `creada por ${c.creador_nombre}`}</small>
                 </td>
-                <td><Link to={`/mascotas/${c.mascota}/historial`} className="chip" title={`Ver historial de ${c.mascota_nombre}`}><span aria-hidden="true">🐾</span><span className="chip-texto">{c.mascota_nombre}</span></Link></td>
+                <td>{c.mascota == null ? "—" : <Link to={`/mascotas/${c.mascota}/historial`} className="chip" title={`Ver historial de ${c.mascota_nombre}`}><span aria-hidden="true">🐾</span><span className="chip-texto">{c.mascota_nombre ?? "—"}</span></Link>}</td>
                 <td className="motivo">{c.motivo}</td>
                 <td><span className={`insignia insignia-${c.estado}`}>{textoEstado(c.estado)}</span></td>
                 <td>{formatoCOP(c.costo)}</td>
                 <td><div className="acciones">
                   <Link to={`/citas/${c.id}`} className="boton boton-chico">Ver detalle</Link>
-                  <BotonesCita cita={c} onHecho={hecho} onError={setMsg} mostrarAjeno={false} compacto etiquetaCancelar="Cancelar" />
+                  <BotonesCita cita={c} onHecho={hecho} onError={setMsg} compacto etiquetaCancelar="Cancelar" />
                 </div></td>
               </tr>
             ))}

@@ -14,12 +14,12 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Lista />} />
+        <Route index element={<RutaProtegida><Lista /></RutaProtegida>} />
         {/* "nueva" va antes que ":id" */}
         <Route path="citas/nueva" element={<RutaProtegida><Formulario /></RutaProtegida>} />
-        <Route path="citas/:id" element={<Detalle />} />
+        <Route path="citas/:id" element={<RutaProtegida><Detalle /></RutaProtegida>} />
         <Route path="citas/:id/editar" element={<RutaProtegida><Formulario /></RutaProtegida>} />
-        <Route path="mascotas/:id/historial" element={<Historial />} />
+        <Route path="mascotas/:id/historial" element={<RutaProtegida><Historial /></RutaProtegida>} />
         <Route path="mascotas/nueva" element={<RutaProtegida><NuevaMascota /></RutaProtegida>} />
         <Route path="propietarios/nuevo" element={<RutaProtegida><NuevoPropietario /></RutaProtegida>} />
         <Route path="login" element={<Login />} />
