@@ -320,15 +320,15 @@ En Render se comprobó `GET` 200 para `/api/`, `/api/docs/`, `/api/schema/` y la
 
 Antes de publicar y completar la entrega:
 
-- [ ] Completar la auditoría final de código, archivos e historial de Git; los escaneos realizados no detectaron secretos, pero no son exhaustivos.
+- [x] Completar la auditoría final de código, archivos e historial de Git; los escaneos realizados no detectaron secretos, pero no son exhaustivos.
 - [x] Configurar Firebase con Google y verificar la autenticación local.
 - [x] Preparar el Blueprint de Render y el script de construcción.
 - [x] Crear los servicios y comprobar el despliegue del backend en Render.
 - [x] Preparar la configuración de seguridad de producción y las exclusiones de Git.
-- [ ] Verificar CORS con el dominio definitivo de Vercel y autorizarlo en Firebase.
+- [x] Verificar CORS con el dominio definitivo de Vercel y autorizarlo en Firebase.
 - [ ] Completar la integración frontend/API y sus comprobaciones de producción.
-- [ ] Crear y verificar el superusuario de producción.
-- [ ] Crear cinco propietarios, cinco mascotas y cinco citas ficticias en Render.
+- [x] Crear y verificar el superusuario de producción.
+- [x] Crear cinco propietarios, cinco mascotas y cinco citas ficticias en Render.
 - [ ] Completar CRUD, acciones y evidencias Bruno 401/201/403 en Render; probar paginación temporal solo en Local.
 - [ ] Publicar, revisar e integrar el pull request de Bruno; habilitar el despliegue automático cuando corresponda.
 - [ ] Confirmar la rotación de credenciales locales anteriormente expuestas y comprobar el repositorio público.
