@@ -1,15 +1,15 @@
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ESPECIES } from "../config";
-import { useLista } from "../hooks/useLista";
+import { useMios } from "../hooks/useMios";
 import { mensajeError } from "../utils";
 import FormGenerico from "../components/FormGenerico";
 
 export default function NuevaMascota() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const propietarios = useLista("/api/propietarios/");
+  const propietarios = useMios("/api/propietarios/"); // solo los creados por esta cuenta
 
-  const opciones = (propietarios.lista ?? []).map((p) => ({ valor: p.id, texto: `${p.nombre} (${p.documento})` }));
+  const opciones = (propietarios.lista ?? []).map((p) => ({ valor: p.id, texto: p.nombre }));
   const ayuda = (
     <>
       {propietarios.error && (
@@ -18,8 +18,8 @@ export default function NuevaMascota() {
           <button type="button" onClick={propietarios.recargar}>Reintentar</button>{" "}
         </>
       )}
-      {propietarios.lista?.length === 0 && <span>Aún no hay propietarios registrados. </span>}
-      <Link to="/propietarios/nuevo">Registrar un propietario nuevo</Link>
+      {propietarios.lista?.length === 0 && <span>Aún no tienes propietarios registrados. </span>}
+      <Link to="/propietarios/nuevo" className="boton boton-chico">+ Registrar un propietario nuevo</Link>
     </>
   );
 

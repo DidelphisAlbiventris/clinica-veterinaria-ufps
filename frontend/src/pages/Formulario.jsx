@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import { useApi } from "../hooks/useApi";
-import { useLista } from "../hooks/useLista";
+import { useMios } from "../hooks/useMios";
 import { useAuth } from "../context/AuthContext";
 import { aInputFecha, deInputFecha, esMio, mensajeError } from "../utils";
 import Estado from "../components/Estado";
@@ -21,7 +21,7 @@ export default function Formulario() {
   const [enviando, setEnviando] = useState(false);
 
   const { data: cita, loading, error, lento, recargar } = useApi(`/api/citas/${id}/`, { activo: !!id });
-  const mascotas = useLista("/api/mascotas/"); // todas las páginas, para el select
+  const mascotas = useMios("/api/mascotas/"); // solo las mascotas creadas por esta cuenta
 
   // Al editar, rellena el formulario con la cita
   useEffect(() => {
@@ -78,6 +78,11 @@ export default function Formulario() {
 
   const bloqueado = id && cita && yo && !esMio(cita, yo);
 
+  // Al editar, la mascota actual de la cita siempre aparece, aunque la haya creado otra cuenta
+  const opcionesMascota = [...(mascotas.lista ?? [])];
+  if (cita && !opcionesMascota.some((m) => String(m.id) === String(cita.mascota)))
+    opcionesMascota.unshift({ id: cita.mascota, nombre: cita.mascota_nombre });
+
   const ayudaMascota = (
     <>
       {mascotas.error && (
@@ -86,8 +91,8 @@ export default function Formulario() {
           <button type="button" onClick={mascotas.recargar}>Reintentar</button>{" "}
         </>
       )}
-      {mascotas.lista?.length === 0 && <span>Aún no hay mascotas registradas. </span>}
-      <Link to="/mascotas/nueva">Registrar una mascota nueva</Link>
+      {mascotas.lista?.length === 0 && <span>Aún no tienes mascotas registradas. </span>}
+      <Link to="/mascotas/nueva" className="boton boton-chico">+ Registrar una mascota nueva</Link>
     </>
   );
 
@@ -96,7 +101,7 @@ export default function Formulario() {
       {bloqueado ? (
         <div className="estado error" role="alert">
           <p>Esta cita no es tuya: solo su creador puede editarla.</p>
-          <Link to={`/citas/${id}`}>Volver al detalle</Link>
+          <Link to={`/citas/${id}`} className="boton boton-suave">Volver al detalle</Link>
         </div>
       ) : (
         <form onSubmit={enviar} noValidate>
@@ -105,8 +110,8 @@ export default function Formulario() {
           {campo("mascota", "Mascota",
             <select {...props("mascota")}>
               <option value="">{mascotas.cargando ? "Cargando mascotas..." : "Selecciona una mascota"}</option>
-              {(mascotas.lista ?? []).map((m) => (
-                <option key={m.id} value={m.id}>{m.nombre} ({m.propietario_nombre})</option>
+              {opcionesMascota.map((m) => (
+                <option key={m.id} value={m.id}>{m.nombre}</option>
               ))}
             </select>,
             ayudaMascota
@@ -119,7 +124,7 @@ export default function Formulario() {
           {general && <p role="alert" className="aviso-error">{general}</p>}
 
           <div className="acciones">
-            <button type="submit" disabled={enviando}>{enviando ? "Guardando..." : "Guardar"}</button>
+            <button type="submit" className="boton-primario" disabled={enviando}>{enviando ? "Guardando..." : "Guardar"}</button>
             <button type="button" onClick={() => navigate(-1)}>Cancelar</button>
           </div>
         </form>

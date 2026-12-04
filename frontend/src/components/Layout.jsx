@@ -10,7 +10,7 @@ export default function Layout() {
       <header className="barra">
         <Link to="/" className="marca">🐾 Clínica Veterinaria</Link>
         <nav>
-          <Link to="/">Citas</Link>
+          <Link to="/" className="boton boton-suave">Citas</Link>
         </nav>
         <div className="sesion">
           {cargando ? null : user ? (
@@ -20,7 +20,7 @@ export default function Layout() {
               <button onClick={logout}>Salir</button>
             </>
           ) : (
-            <button onClick={entrar}>Entrar con Google</button>
+            <button className="boton-primario" onClick={entrar}>Entrar con Google</button>
           )}
         </div>
       </header>

@@ -24,7 +24,7 @@ export default function Login() {
     <section>
       <h1>Iniciar sesión</h1>
       <p>Entra con tu cuenta de Google para crear y editar registros.</p>
-      <button onClick={entrar}>Entrar con Google</button>
+      <button className="boton-primario" onClick={entrar}>Entrar con Google</button>
       {error && <p role="alert" className="aviso-error">{error}</p>}
     </section>
   );

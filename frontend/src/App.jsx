@@ -15,7 +15,7 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Lista />} />
-        s
+        {/* "nueva" va antes que ":id" */}
         <Route path="citas/nueva" element={<RutaProtegida><Formulario /></RutaProtegida>} />
         <Route path="citas/:id" element={<Detalle />} />
         <Route path="citas/:id/editar" element={<RutaProtegida><Formulario /></RutaProtegida>} />

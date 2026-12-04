@@ -65,7 +65,7 @@ export default function FormGenerico({ titulo, endpoint, campos, inicial = {}, a
       {sueltos.map((m, i) => <p key={i} role="alert" className="aviso-error">{m}</p>)}
       {general && <p role="alert" className="aviso-error">{general}</p>}
       <div className="acciones">
-        <button type="submit" disabled={enviando}>{enviando ? "Guardando..." : "Guardar"}</button>
+        <button type="submit" className="boton-primario" disabled={enviando}>{enviando ? "Guardando..." : "Guardar"}</button>
         <button type="button" onClick={() => navigate(-1)}>Cancelar</button>
       </div>
     </form>
