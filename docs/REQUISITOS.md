@@ -1,5 +1,9 @@
 # Requisitos — Clínica veterinaria
 
+## Cambio de contrato: aislamiento por usuario
+
+La revisión del profesor motivó adoptar aislamiento. Posteriormente, el equipo aprobó la matriz concreta: Firebase en todos los recursos veterinarios y /api/, lecturas propias y detalle ajeno 404, escrituras ajenas 403 y relaciones ajenas 400. Esta decisión sustituye las lecturas públicas y relaciones entre creadores distintos del contrato original. No se atribuyen al profesor esos detalles técnicos. Las evidencias anteriores conservan validez histórica, no certifican el contrato nuevo. Swagger/OpenAPI y Django Admin mantienen accesos independientes.
+
 ## 1. Descripción del proyecto
 
 Sistema de gestión de propietarios, mascotas y citas veterinarias mediante una API REST desarrollada con Django REST Framework y PostgreSQL.
@@ -343,7 +347,7 @@ La API recibe y devuelve los valores almacenados, no las etiquetas. Rechazar cua
 - Columna PostgreSQL: `propietario_id`; almacena su clave primaria.
 - `null=False`, `blank=False`; obligatorio, no único, debe referenciar un propietario existente.
 - La API recibe un ID entero, no un objeto anidado.
-- Puede modificarse por el creador de la mascota mediante PUT o PATCH si el nuevo propietario existe.
+- Puede modificarse por el creador de la mascota mediante PUT o PATCH si el nuevo propietario existe y fue creado por el usuario autenticado.
 
 #### creado_por
 
@@ -355,7 +359,7 @@ Referencia al usuario Django que registró la mascota, conforme al apartado 4.
 - Varias mascotas pueden tener el mismo nombre.
 - La especie debe ser válida, la raza puede omitirse y la fecha de nacimiento no puede ser futura.
 - No eliminar mascotas que tengan citas relacionadas.
-- No exigir que el creador de la mascota sea el creador del propietario.
+- Exigir en la API un propietario del usuario autenticado, incluso si PATCH omite una relación histórica ajena.
 
 ### 5.3. Cita
 
@@ -381,7 +385,7 @@ Clave primaria autogenerada, entero positivo, de solo lectura en API.
 - Columna PostgreSQL: `mascota_id`; almacena su clave primaria.
 - `null=False`, `blank=False`; obligatorio, no único; debe referenciar una mascota existente.
 - La API recibe un ID entero, no un objeto anidado.
-- No exigir que el creador de la cita sea el creador de la mascota.
+- Exigir en la API una mascota del usuario autenticado, incluso si PATCH omite una relación histórica ajena.
 
 #### fecha_hora
 
@@ -730,23 +734,23 @@ Implementar `PropietarioViewSet`, `MascotaViewSet` y `CitaViewSet` mediante `Mod
 
 | Método | Endpoint | Autenticación |
 |---|---|---|
-| GET | /api/ | No |
-| GET | /api/propietarios/ | No |
+| GET | /api/ | Sí, solo registros propios |
+| GET | /api/propietarios/ | Sí, solo registros propios |
 | POST | /api/propietarios/ | Sí |
-| GET | /api/propietarios/{id}/ | No |
+| GET | /api/propietarios/{id}/ | Sí, solo registros propios |
 | PUT | /api/propietarios/{id}/ | Sí, creador |
 | PATCH | /api/propietarios/{id}/ | Sí, creador |
 | DELETE | /api/propietarios/{id}/ | Sí, creador |
-| GET | /api/mascotas/ | No |
+| GET | /api/mascotas/ | Sí, solo registros propios |
 | POST | /api/mascotas/ | Sí |
-| GET | /api/mascotas/{id}/ | No |
+| GET | /api/mascotas/{id}/ | Sí, solo registros propios |
 | PUT | /api/mascotas/{id}/ | Sí, creador |
 | PATCH | /api/mascotas/{id}/ | Sí, creador |
 | DELETE | /api/mascotas/{id}/ | Sí, creador |
-| GET | /api/mascotas/{id}/historial/ | No |
-| GET | /api/citas/ | No |
+| GET | /api/mascotas/{id}/historial/ | Sí, solo registros propios |
+| GET | /api/citas/ | Sí, solo registros propios |
 | POST | /api/citas/ | Sí |
-| GET | /api/citas/{id}/ | No |
+| GET | /api/citas/{id}/ | Sí, solo registros propios |
 | PUT | /api/citas/{id}/ | Sí, creador |
 | PATCH | /api/citas/{id}/ | Sí, creador |
 | DELETE | /api/citas/{id}/ | Sí, creador |
@@ -758,16 +762,20 @@ Implementar `PropietarioViewSet`, `MascotaViewSet` y `CitaViewSet` mediante `Mod
 
 ### 9.3. Consultas
 
-- Consultar registros de todos los usuarios para las lecturas públicas.
-- No filtrar automáticamente querysets por request.user ni ocultar registros ajenos para sustituir un 403 por un 404.
+- Filtrar lecturas por creado_por=request.user antes de búsqueda, filtros y paginación.
+- GET/HEAD de detalle ajeno o inexistente: 404. Las escrituras de detalle localizan el objeto sin filtro de autoría para que el permiso por objeto responda 403; los filtros de consulta no deben interferir.
 - Utilizar permisos de objeto para impedir modificaciones de registros ajenos.
 - Utilizar `select_related` para relaciones necesarias en los serializadores; evitar consultas N+1.
 - Utilizar `get_object()` en operaciones de detalle y acciones personalizadas.
 - Mantener ordenación estable.
 
+### 9.4. Referencias históricas y metadatos
+
+Conservar registros y autorías. Una relación ajena se representa con null en su ID y nombre derivado. Nulabilidad solo de salida: las entradas exigen relación propia válida. PATCH histórico debe repararla, incluso si la omite. Cancelación y eliminación mantienen autoría y PROTECT. No buscar por nombres relacionados ajenos ni ofrecerlos como opciones. Sin request, opciones vacías. Las restricciones globales permanecen: un error de documento duplicado, horario ocupado o dependencia puede indicar indisponibilidad, sin identificar al autor ni al registro conflictivo.
+
 ## 10. Paginación
 
-Configurar globalmente `PageNumberPagination` con `PAGE_SIZE=10`.
+Configurar globalmente `PageNumberPagination` con `PAGE_SIZE=10`. Los conteos y páginas describen solo resultados propios después de filtros.
 
 ```json
 {
@@ -849,10 +857,10 @@ No agregar filtros no solicitados sin justificación.
 
 Método GET. Endpoint `/api/mascotas/{id}/historial/`. Implementar mediante `@action(detail=True, methods=["get"])`.
 
-Objetivo: consultar todas las citas de una mascota, independientemente de su estado o creador.
+Objetivo: consultar todas las citas propias de una mascota propia, independientemente de su estado.
 
-- Acceso público; comprobar existencia mediante get_object() y devolver 404 si no existe.
-- Consultar exclusivamente las citas relacionadas con la mascota solicitada, incluyendo programadas, atendidas y canceladas.
+- Exigir autenticación: get_object() busca solo mascotas propias y devuelve 404 para ajenas o inexistentes. Incluir únicamente citas creadas por el usuario autenticado.
+- Consultar exclusivamente las citas propias relacionadas con la mascota propia solicitada, incluyendo programadas, atendidas y canceladas.
 - Utilizar CitaSerializer; incluir identificador, estado y creador de cada cita.
 - Ordenar por fecha_hora e id.
 - Utilizar paginación global; todas las citas deben ser recuperables mediante las páginas.
@@ -929,7 +937,7 @@ Responsabilidades:
 
 | Situación | Resultado |
 |---|---|
-| Lectura pública sin token | Permitir, incluso sin Firebase configurado |
+| Lectura veterinaria sin token | 401 sin inicializar Firebase |
 | Escritura sin token | 401 |
 | Token malformado, alterado o expirado | 401 |
 | Token de otro proyecto o proveedor no permitido | 401 |
@@ -939,7 +947,7 @@ Responsabilidades:
 | Usuario autenticado sin permiso | 403 |
 | Verificación no disponible o configuración Firebase inválida | 503 en operaciones que requieren verificación |
 
-Rechazar peticiones con token inválido aunque el recurso permita lecturas públicas. No convertir una petición con token inválido en anónima.
+Rechazar tokens inválidos incluso en Swagger/OpenAPI, que permiten acceso anónimo. No convertir una petición con token inválido en anónima.
 
 Si el servicio de verificación falla, devolver un error controlado en español sin aceptar el token ni exponer información interna. La comprobación de revocación requiere acceso a Firebase; no omitirla cuando haya un fallo de disponibilidad.
 
@@ -981,23 +989,23 @@ Implementar `IsOwnerOrReadOnly`.
 
 | Operación | Visitante | Creador | Otro usuario autenticado |
 |---|---:|---:|---:|
-| GET | 200 | 200 | 200 |
+| GET detalle | 401 | 200 | 404 |
 | POST | 401 | 201 | 201 |
 | PUT | 401 | 200 | 403 |
 | PATCH | 401 | 200 | 403 |
 | DELETE | 401 | 204 | 403 |
 | Acción POST | 401 | 200 | 403 |
 
-Códigos para operaciones válidas sobre recursos existentes y sin restricciones adicionales de negocio. GET /api/yo/ es una excepción a la lectura pública y requiere autenticación.
+Códigos para operaciones válidas sobre recursos existentes y sin restricciones adicionales de negocio. Todos los recursos veterinarios, /api/ y /api/yo/ requieren autenticación.
 
 ### 14.2. Reglas
 
-- GET, HEAD y OPTIONS son métodos seguros públicos para los recursos veterinarios.
+- GET, HEAD y OPTIONS ordinarios veterinarios requieren autenticación. El middleware puede responder preflight CORS sin token, pero la petición efectiva siempre exige autenticación.
 - Crear registros requiere autenticación; cualquier usuario autenticado puede crear.
 - Solo el creador puede modificar, eliminar o cancelar su cita.
 - Comprobar permisos sobre el objeto; comparar `obj.creado_por_id` con `request.user.pk`.
 - Token ausente en operación protegida: 401. Usuario autenticado sin permiso: 403.
-- No ocultar registros ajenos mediante queryset para sustituir 403 por 404.
+- Lecturas ajenas: 404; escrituras ajenas: 403 mediante permiso por objeto, sin filtros de detalle que alteren ese resultado.
 - No confiar en restricciones visuales del frontend.
 - No establecer excepciones para superusuarios dentro de la API.
 - Django Admin conserva su sistema de permisos.
@@ -1042,7 +1050,7 @@ Registrar los tres modelos veterinarios. Mantener autenticación con usuario y c
 Configurar Swagger mediante drf-spectacular.
 
 - Título: API Clínica Veterinaria.
-- Versión inicial: 1.0.0.
+- Versión inicial histórica: 1.0.0. Contrato privado actual: 2.0.0.
 - Swagger: `/api/docs/`.
 - Esquema OpenAPI: `/api/schema/`.
 - Ambas rutas deben seguir siendo públicas.
@@ -1107,7 +1115,7 @@ Mantener `.env.example` como plantilla pública sin credenciales. El archivo `.e
 
 La API desplegada debe contener como mínimo cinco propietarios, cinco mascotas y cinco citas.
 
-Utilizar exclusivamente datos ficticios. Las lecturas son públicas según la actividad académica; no registrar documentos, teléfonos, correos personales ni información clínica real de propietarios o pacientes.
+Utilizar exclusivamente datos ficticios. Aunque las lecturas ahora requieren autenticación, no registrar documentos, teléfonos, correos personales ni información clínica real de propietarios o pacientes.
 
 Generar datos que permitan comprobar diferentes especies, propietarios, estados de citas, costos y creadores. No eliminar registros existentes al cargar datos de prueba sin autorización.
 
@@ -1142,7 +1150,7 @@ Utilizar herramientas de pruebas de Django y Django REST Framework. Organizar la
 - Campos obligatorios ausentes, textos demasiado largos y cadenas vacías.
 - Correo inválido, teléfono inválido, documento duplicado.
 - Especie inválida y fecha de nacimiento futura.
-- Propietario o mascota inexistente.
+- Propietario o mascota ajena o inexistente: mismo 400 por campo. PATCH valida la relación efectiva.
 - Fecha de cita pasada al crear.
 - Costo negativo y precisión inválida.
 - Citas programadas duplicadas.
@@ -1153,7 +1161,7 @@ Utilizar herramientas de pruebas de Django y Django REST Framework. Organizar la
 
 ### 18.4. Autenticación y permisos
 
-- GET público sin token: 200.
+- GET/HEAD/OPTIONS ordinarios veterinarios y /api/ sin token: 401; Swagger/OpenAPI: 200.
 - POST sin token: 401.
 - Encabezados Authorization malformados; tokens alterados, expirados, de otro proyecto o proveedor distinto de Google: 401.
 - Tokens revocados y cuentas Firebase deshabilitadas: 401.
@@ -1175,7 +1183,7 @@ Simular la verificación Firebase mediante mocks. Las pruebas automatizadas no d
 - Búsqueda de propietarios.
 - Búsqueda y filtro de mascotas.
 - Filtros y ordenación de citas.
-- Historial de mascota, historial vacío, mascota inexistente.
+- Historial propio de todos los estados, citas ajenas excluidas, vacío, mascota ajena o inexistente 404.
 - Cancelación exitosa, de cita atendida, repetida y concurrente.
 - Conflictos de eliminación y de integridad conocidos con respuesta controlada.
 
@@ -1241,7 +1249,7 @@ Las capturas deben mostrar método, URL de producción y código de respuesta. N
 
 ### 19.4. Comprobaciones adicionales
 
-Token alterado, GET público, GET /api/yo/, edición por creador, validaciones de negocio, cancelación por otro usuario y por creador, paginación, filtros y búsqueda. No ejecutar eliminaciones destructivas sobre datos de producción sin autorización.
+Token alterado, GET propio y ajeno, GET sin token, GET /api/yo/, edición por creador, validaciones de negocio, cancelación por otro usuario y por creador, paginación, filtros y búsqueda. No ejecutar eliminaciones destructivas sobre datos de producción sin autorización.
 
 ## 20. Criterios de aceptación
 

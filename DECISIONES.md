@@ -10,7 +10,7 @@ Utilizamos serializadores con campos explícitos para controlar los datos expues
 
 Delegamos la autenticación de Google a Firebase para evitar implementar un sistema propio. Firebase Admin verifica los ID tokens y su revocación; identificamos usuarios mediante UID verificado, no por correo, y rechazamos el emulador.
 
-Permitimos lecturas públicas y creaciones autenticadas, restringiendo modificaciones, eliminaciones y cancelaciones al creador. El servidor asigna `creado_por`, sin excepciones para superusuarios en la API. Django Admin conserva su autenticación tradicional.
+El contrato original permitía lecturas públicas y creaciones autenticadas, con escrituras por creador. Tras la revisión del profesor sobre aislamiento, el equipo aprobó reemplazarlo: Firebase en lecturas/escrituras, queryset propio en lecturas, detalle ajeno 404, escritura ajena 403 y relación ajena 400. Estos detalles y el tratamiento histórico fueron aprobados por el equipo, no atribuidos individualmente al profesor. Conservamos registros/autorías; ocultamos referencias ajenas con null en ID/nombre de respuesta y exigimos repararlas al editar. Historial propio; Swagger/OpenAPI públicos. El servidor asigna `creado_por`, sin excepciones para superusuarios en la API. Django Admin conserva su autenticación tradicional.
 
 Empleamos transacciones atómicas, bloqueos de registros y relaciones para prevenir inconsistencias concurrentes, duplicados y restauraciones accidentales de estados. Traducimos conflictos conocidos de integridad a HTTP 400 sin ocultar errores inesperados.
 
@@ -32,7 +32,7 @@ Definimos seis skills y `AGENTS.md` para orientar al agente y mantener la planif
 
 Corregimos una regeneración incorrecta de `admin.py`, un fallo de pruebas por ausencia del manifiesto de archivos estáticos y una coma omitida en los entornos Bruno. Estas correcciones evidenciaron la necesidad de revisar el código generado por IA y comprobarlo en condiciones reales.
 
-## 5. Pruebas de integración con Bruno
+## 5. Pruebas de integración con Bruno (contrato original)
 
 Preparamos 68 peticiones organizadas por finalidad y dos entornos independientes. Bloqueamos las escrituras en producción por defecto y almacenamos temporalmente los ID tokens como secretos locales de Bruno, sin versionarlos.
 

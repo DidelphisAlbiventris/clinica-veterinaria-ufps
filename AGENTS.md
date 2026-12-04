@@ -60,13 +60,16 @@ Ejecutar desde backend/ con el entorno virtual activo:
 - No confiar en información de identidad enviada por el cliente.
 - Asignar creado_por exclusivamente desde request.user.
 - No permitir modificaciones de creado_por.
-- Las lecturas son públicas.
-- Las escrituras requieren autenticación.
+- Lecturas y escrituras veterinarias, incluida /api/, requieren Firebase; Swagger y OpenAPI permanecen públicos.
+- Limitar lecturas por creado_por=request.user; detalle ajeno o inexistente: 404.
+- Comprobar autoría en has_object_permission para todos los métodos. Escrituras ajenas: 403, sin interferencia de filtros.
+- Relaciones ajenas o inexistentes: 400. Ocultar referencias históricas ajenas con null en ID/nombre de respuesta; PATCH debe repararlas.
+- Historial: mascota propia y solo citas propias. No reasignar ni eliminar históricos automáticamente.
 - Solo el creador puede editar, eliminar o ejecutar acciones POST sobre su registro.
 - Impedir eliminaciones indirectas que vulneren los permisos de propiedad.
 - Token ausente en operación protegida: 401.
 - Token inválido: 401.
-- Usuario autenticado sin permisos: 403.
+- Usuario autenticado sin permiso de escritura: 403; lectura de detalle ajeno: 404.
 - Mantener la autenticación tradicional de Django Admin.
 - No almacenar contraseñas de Google.
 - No exponer tokens, credenciales o secretos.
