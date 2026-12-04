@@ -43,7 +43,54 @@ class PropietarioSerializer(serializers.ModelSerializer):
         return documento
 
 
-class MascotaSerializer(serializers.ModelSerializer):
+class RelacionPropiaMixin:
+    """Restringe entradas y opciones; oculta referencias históricas ajenas."""
+
+    campo_relacion = None
+    modelo_relacion = None
+
+    def usuario_actual(self):
+        return getattr(self.context.get("request"), "user", None)
+
+    def get_fields(self):
+        fields = super().get_fields()
+        campo = fields[self.campo_relacion]
+        if not campo.read_only:
+            usuario = self.usuario_actual()
+            campo.queryset = self.modelo_relacion.objects.none()
+            if usuario is not None and usuario.is_authenticated:
+                campo.queryset = self.modelo_relacion.objects.filter(creado_por=usuario)
+            campo.error_messages["does_not_exist"] = "Selecciona una relación válida de tu cuenta."
+        return fields
+
+    def validate(self, attrs):
+        relacionado = attrs.get(
+            self.campo_relacion, getattr(self.instance, self.campo_relacion, None)
+        )
+        usuario = self.usuario_actual()
+        if relacionado is not None and (
+            usuario is None or not usuario.is_authenticated
+            or relacionado.creado_por_id != usuario.pk
+        ):
+            raise serializers.ValidationError({
+                self.campo_relacion: ["Selecciona una relación válida de tu cuenta."]
+            })
+        return super().validate(attrs)
+
+    def to_representation(self, instance):
+        datos = super().to_representation(instance)
+        usuario = self.usuario_actual()
+        relacionado = getattr(instance, self.campo_relacion)
+        if (usuario is None or not usuario.is_authenticated
+                or relacionado.creado_por_id != usuario.pk):
+            datos[self.campo_relacion] = None
+            datos[f"{self.campo_relacion}_nombre"] = None
+        return datos
+
+
+class MascotaSerializer(RelacionPropiaMixin, serializers.ModelSerializer):
+    campo_relacion = "propietario"
+    modelo_relacion = Propietario
     propietario_nombre = serializers.CharField(source="propietario.nombre", read_only=True)
     creador_nombre = NombreCreadorField(
         source="creado_por.get_full_name", read_only=True
@@ -67,7 +114,9 @@ class MascotaSerializer(serializers.ModelSerializer):
         return fecha_nacimiento
 
 
-class CitaSerializer(serializers.ModelSerializer):
+class CitaSerializer(RelacionPropiaMixin, serializers.ModelSerializer):
+    campo_relacion = "mascota"
+    modelo_relacion = Mascota
     mascota_nombre = serializers.CharField(source="mascota.nombre", read_only=True)
     costo = CostoCitaField(
         max_digits=12, decimal_places=2, required=False, coerce_to_string=True,
@@ -103,6 +152,7 @@ class CitaSerializer(serializers.ModelSerializer):
         return costo
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
         mascota = attrs.get("mascota", getattr(self.instance, "mascota", None))
         fecha_hora = attrs.get("fecha_hora", getattr(self.instance, "fecha_hora", None))
         estado = getattr(self.instance, "estado", Cita.Estado.PROGRAMADA)
@@ -129,3 +179,15 @@ class CitaSerializer(serializers.ModelSerializer):
             instance.save(update_fields=validated_data.keys())
         instance.refresh_from_db()
         return instance
+
+
+class MascotaRespuestaSerializer(MascotaSerializer):
+    """Esquema de salida: null solo al ocultar una referencia histórica ajena."""
+    propietario = serializers.IntegerField(source="propietario_id", read_only=True, allow_null=True)
+    propietario_nombre = serializers.CharField(source="propietario.nombre", read_only=True, allow_null=True)
+
+
+class CitaRespuestaSerializer(CitaSerializer):
+    """La entrada sigue exigiendo una mascota propia, existente y no nula."""
+    mascota = serializers.IntegerField(source="mascota_id", read_only=True, allow_null=True)
+    mascota_nombre = serializers.CharField(source="mascota.nombre", read_only=True, allow_null=True)

@@ -1,4 +1,5 @@
 from datetime import timedelta
+from types import SimpleNamespace
 from decimal import Decimal
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
@@ -211,6 +212,9 @@ class SerializadoresVeterinariosTests(TestCase):
         )
         self.fecha_futura = timezone.now() + timedelta(days=3)
 
+    def serializar(self, clase, *args, **kwargs):
+        return clase(*args, context={"request": SimpleNamespace(user=self.usuario)}, **kwargs)
+
     def datos_propietario(self, **cambios):
         datos = {"nombre": "Lucía Pérez", "documento": "DOC-2", "telefono": "+57 300 123 4567"}
         datos.update(cambios)
@@ -240,9 +244,9 @@ class SerializadoresVeterinariosTests(TestCase):
             motivo="Vacunación anual", costo=Decimal("45000.00"),
             creado_por=self.usuario,
         )
-        propietario = PropietarioSerializer(self.propietario).data
-        mascota = MascotaSerializer(self.mascota).data
-        cita_datos = CitaSerializer(cita).data
+        propietario = self.serializar(PropietarioSerializer, self.propietario).data
+        mascota = self.serializar(MascotaSerializer, self.mascota).data
+        cita_datos = self.serializar(CitaSerializer, cita).data
 
         self.assertEqual(propietario, {
             "id": self.propietario.pk, "nombre": "Carlos Martínez",
@@ -267,7 +271,7 @@ class SerializadoresVeterinariosTests(TestCase):
         self.assertEqual(cita_datos["creado_por"], self.usuario.pk)
         self.assertEqual(cita_datos["creador_nombre"], "Ana López")
         self.assertEqual(
-            CitaSerializer().fields["fecha_hora"].to_internal_value(cita_datos["fecha_hora"]),
+            self.serializar(CitaSerializer).fields["fecha_hora"].to_internal_value(cita_datos["fecha_hora"]),
             self.fecha_futura,
         )
         for datos in (propietario, mascota, cita_datos):
@@ -276,23 +280,23 @@ class SerializadoresVeterinariosTests(TestCase):
             self.assertNotIn("firebase_uid", datos)
 
     def test_creacion_valida_y_valores_predeterminados(self):
-        propietario = PropietarioSerializer(data=self.datos_propietario(documento="  DOC-2  "))
+        propietario = self.serializar(PropietarioSerializer, data=self.datos_propietario(documento="  DOC-2  "))
         self.assertTrue(propietario.is_valid(), propietario.errors)
         propietario = propietario.save(creado_por=self.usuario)
         self.assertEqual(propietario.documento, "DOC-2")
         self.assertEqual(propietario.correo, "")
 
-        mascota = MascotaSerializer(data=self.datos_mascota())
+        mascota = self.serializar(MascotaSerializer, data=self.datos_mascota())
         self.assertTrue(mascota.is_valid(), mascota.errors)
         mascota = mascota.save(creado_por=self.usuario)
         self.assertEqual(mascota.raza, "")
 
-        cita = CitaSerializer(data=self.datos_cita(mascota=mascota.pk))
+        cita = self.serializar(CitaSerializer, data=self.datos_cita(mascota=mascota.pk))
         self.assertTrue(cita.is_valid(), cita.errors)
         cita = cita.save(creado_por=self.usuario)
         self.assertEqual(cita.estado, Cita.Estado.PROGRAMADA)
         self.assertEqual(cita.costo, Decimal("0.00"))
-        self.assertEqual(CitaSerializer(cita).data["costo"], "0.00")
+        self.assertEqual(self.serializar(CitaSerializer, cita).data["costo"], "0.00")
 
     def test_campos_obligatorios_y_formatos_invalidos(self):
         casos = (
@@ -315,7 +319,7 @@ class SerializadoresVeterinariosTests(TestCase):
         )
         for clase, datos, campos in casos:
             with self.subTest(clase=clase.__name__, datos=datos):
-                serializer = clase(data=datos)
+                serializer = self.serializar(clase, data=datos)
                 self.assertFalse(serializer.is_valid())
                 self.assertTrue(set(campos).issubset(serializer.errors))
 
@@ -336,19 +340,19 @@ class SerializadoresVeterinariosTests(TestCase):
                     valor = "1" * limite
                 if campo == "correo":
                     valor = "a" * (limite - len("@ejemplo.com")) + "@ejemplo.com"
-                serializer = clase(data=fabrica(**{campo: valor}))
+                serializer = self.serializar(clase, data=fabrica(**{campo: valor}))
                 self.assertTrue(serializer.is_valid(), serializer.errors)
                 valor_largo = valor + ("a" if campo != "correo" else "b")
-                serializer = clase(data=fabrica(**{campo: valor_largo}))
+                serializer = self.serializar(clase, data=fabrica(**{campo: valor_largo}))
                 self.assertFalse(serializer.is_valid())
                 self.assertIn(campo, serializer.errors)
 
     def test_documento_duplicado_y_actualizacion_de_la_misma_instancia(self):
-        serializer = PropietarioSerializer(data=self.datos_propietario(documento=" DOC-1 "))
+        serializer = self.serializar(PropietarioSerializer, data=self.datos_propietario(documento=" DOC-1 "))
         self.assertFalse(serializer.is_valid())
         self.assertIn("Ya existe un propietario", str(serializer.errors["documento"]))
 
-        serializer = PropietarioSerializer(
+        serializer = self.serializar(PropietarioSerializer,
             self.propietario, data={"documento": " DOC-1 ", "telefono": "3111234567"},
             partial=True,
         )
@@ -370,7 +374,7 @@ class SerializadoresVeterinariosTests(TestCase):
         )
         for clase, datos, campo, mensaje in casos:
             with self.subTest(campo=campo, datos=datos):
-                serializer = clase(data=datos)
+                serializer = self.serializar(clase, data=datos)
                 self.assertFalse(serializer.is_valid())
                 self.assertIn(mensaje, str(serializer.errors[campo]))
 
@@ -379,11 +383,11 @@ class SerializadoresVeterinariosTests(TestCase):
             mascota=self.mascota, fecha_hora=self.fecha_futura,
             motivo="Control", creado_por=self.usuario,
         )
-        duplicada = CitaSerializer(data=self.datos_cita())
+        duplicada = self.serializar(CitaSerializer, data=self.datos_cita())
         self.assertFalse(duplicada.is_valid())
         self.assertIn("ya tiene una cita programada", str(duplicada.errors["fecha_hora"]))
 
-        misma = CitaSerializer(original, data={"motivo": "Seguimiento"}, partial=True)
+        misma = self.serializar(CitaSerializer, original, data={"motivo": "Seguimiento"}, partial=True)
         self.assertTrue(misma.is_valid(), misma.errors)
         misma.save()
 
@@ -391,7 +395,7 @@ class SerializadoresVeterinariosTests(TestCase):
             nombre="Sol", especie="gato", fecha_nacimiento=timezone.localdate(),
             propietario=self.propietario, creado_por=self.usuario,
         )
-        otra = CitaSerializer(data=self.datos_cita(mascota=otra_mascota.pk))
+        otra = self.serializar(CitaSerializer, data=self.datos_cita(mascota=otra_mascota.pk))
         self.assertTrue(otra.is_valid(), otra.errors)
         otra.save(creado_por=self.usuario)
 
@@ -418,13 +422,13 @@ class SerializadoresVeterinariosTests(TestCase):
                 motivo="Control", creado_por=self.usuario,
             )
             with self.subTest(cambio=cambio):
-                serializer = CitaSerializer(instancia, data=cambio, partial=True)
+                serializer = self.serializar(CitaSerializer, instancia, data=cambio, partial=True)
                 self.assertFalse(serializer.is_valid())
                 self.assertIn("fecha_hora", serializer.errors)
 
         existente.estado = Cita.Estado.ATENDIDA
         existente.save(update_fields=["estado"])
-        serializer = CitaSerializer(cita, data={"mascota": otra_mascota.pk}, partial=True)
+        serializer = self.serializar(CitaSerializer, cita, data={"mascota": otra_mascota.pk}, partial=True)
         self.assertTrue(serializer.is_valid(), serializer.errors)
         serializer.save()
 
@@ -434,7 +438,7 @@ class SerializadoresVeterinariosTests(TestCase):
             mascota=self.mascota, fecha_hora=otra_fecha,
             motivo="Nueva", creado_por=self.usuario,
         )
-        serializer = CitaSerializer(cita, data={"mascota": self.mascota.pk}, partial=True)
+        serializer = self.serializar(CitaSerializer, cita, data={"mascota": self.mascota.pk}, partial=True)
         self.assertTrue(serializer.is_valid(), serializer.errors)
 
     def test_patch_conserva_campos_omitidos_y_permite_cita_antigua(self):
@@ -442,7 +446,7 @@ class SerializadoresVeterinariosTests(TestCase):
             mascota=self.mascota, fecha_hora=timezone.now() - timedelta(days=1),
             motivo="Control", costo=Decimal("25.50"), creado_por=self.usuario,
         )
-        serializer = CitaSerializer(cita, data={"motivo": "Seguimiento"}, partial=True)
+        serializer = self.serializar(CitaSerializer, cita, data={"motivo": "Seguimiento"}, partial=True)
         self.assertTrue(serializer.is_valid(), serializer.errors)
         serializer.save()
         cita.refresh_from_db()
@@ -463,7 +467,7 @@ class SerializadoresVeterinariosTests(TestCase):
               "creador_nombre": "Falso", "mascota_nombre": "Falso", "estado": "atendida"}),
         ):
             with self.subTest(clase=clase.__name__):
-                serializer = clase(data={**datos, **protegidos})
+                serializer = self.serializar(clase, data={**datos, **protegidos})
                 self.assertTrue(serializer.is_valid(), serializer.errors)
                 self.assertTrue(set(protegidos).isdisjoint(serializer.validated_data))
                 instancia = serializer.save(creado_por=self.usuario)
@@ -472,7 +476,7 @@ class SerializadoresVeterinariosTests(TestCase):
                 if isinstance(instancia, Cita):
                     self.assertEqual(instancia.estado, Cita.Estado.PROGRAMADA)
 
-                serializer = clase(instancia, data=protegidos, partial=True)
+                serializer = self.serializar(clase, instancia, data=protegidos, partial=True)
                 self.assertTrue(serializer.is_valid(), serializer.errors)
                 serializer.save()
                 instancia.refresh_from_db()
@@ -486,7 +490,7 @@ class SerializadoresVeterinariosTests(TestCase):
             mascota=self.mascota, fecha_hora=self.fecha_futura,
             motivo="Control", creado_por=self.usuario,
         )
-        serializer = CitaSerializer(cita, data={"motivo": "Seguimiento"}, partial=True)
+        serializer = self.serializar(CitaSerializer, cita, data={"motivo": "Seguimiento"}, partial=True)
         self.assertTrue(serializer.is_valid(), serializer.errors)
         Cita.objects.filter(pk=cita.pk).update(estado=Cita.Estado.CANCELADA)
         serializer.save()
@@ -540,7 +544,7 @@ class APIClinicaTests(TestCase):
         datos.update(cambios)
         return Cita.objects.create(**datos)
 
-    def test_lecturas_publicas_y_rutas_conservadas(self):
+    def test_lecturas_autenticadas_y_rutas_conservadas(self):
         cita = self.cita()
         for ruta in (
             "/api/", "/api/propietarios/", f"/api/propietarios/{self.propietario.pk}/",
@@ -549,8 +553,10 @@ class APIClinicaTests(TestCase):
             f"/api/mascotas/{self.mascota.pk}/historial/", "/api/docs/", "/api/schema/",
         ):
             with self.subTest(ruta=ruta):
-                self.assertEqual(self.client.get(ruta).status_code, 200)
+                esperado = 200 if ruta in ("/api/docs/", "/api/schema/") else 401
+                self.assertEqual(self.client.get(ruta).status_code, esperado)
         self.assertEqual(self.client.get("/api/yo/").status_code, 401)
+        self.autenticar()
         self.assertEqual(self.client.get("/api/mascotas/999999/").status_code, 404)
 
     def test_escrituras_exigen_token_y_firebase_no_disponible(self):
@@ -632,9 +638,11 @@ class APIClinicaTests(TestCase):
         self.assertTrue(Cita.objects.filter(pk=cita.pk).exists())
 
     def test_paginacion_y_busqueda_de_propietarios(self):
+        self.autenticar()
         for i in range(11):
             Propietario.objects.create(nombre=f"Ana {i}", documento=f"ANA-{i}",
-                                       telefono="3001234567", creado_por=self.otro)
+                                       telefono="3001234567", creado_por=self.usuario)
+        Propietario.objects.create(nombre="Ajeno", documento="AJENO", telefono="123", creado_por=self.otro)
         pagina = self.client.get("/api/propietarios/")
         self.assertEqual(pagina.data["count"], 12)
         self.assertEqual(len(pagina.data["results"]), 10)
@@ -646,15 +654,17 @@ class APIClinicaTests(TestCase):
         self.assertEqual(filtrada.data["results"][0]["id"], self.propietario.pk)
 
     def test_busqueda_y_filtro_mascotas(self):
+        self.autenticar()
         Mascota.objects.create(nombre="Luna", especie="gato", raza="Persa",
             fecha_nacimiento=timezone.localdate(), propietario=self.propietario,
             creado_por=self.otro)
         respuesta = self.client.get("/api/mascotas/?especie=perro&search=labrador")
         self.assertEqual(respuesta.data["count"], 1)
         self.assertEqual(respuesta.data["results"][0]["id"], self.mascota.pk)
-        self.assertEqual(self.client.get("/api/mascotas/?especie=gato").data["count"], 1)
+        self.assertEqual(self.client.get("/api/mascotas/?especie=gato").data["count"], 0)
 
     def test_filtros_fechas_bogota_y_ordenacion_estable(self):
+        self.autenticar()
         bogota = ZoneInfo("America/Bogota")
         fecha_local = (timezone.now() + timedelta(days=7)).astimezone(bogota).date()
         instante = timezone.datetime.combine(fecha_local, timezone.datetime.min.time(), tzinfo=bogota)
@@ -673,14 +683,15 @@ class APIClinicaTests(TestCase):
         self.assertEqual([item["id"] for item in descendente.data["results"]],
                          [cita_2.pk, cita_1.pk, cita_3.pk])
 
-    def test_historial_paginado_todos_estados_creadores_y_vacio(self):
+    def test_historial_paginado_todos_estados_solo_propios_y_vacio(self):
+        self.autenticar()
         vacia = Mascota.objects.create(nombre="Sin citas", especie="ave",
             fecha_nacimiento=timezone.localdate(), propietario=self.propietario,
-            creado_por=self.otro)
+            creado_por=self.usuario)
         self.assertEqual(self.client.get(f"/api/mascotas/{vacia.pk}/historial/").data,
                          {"count": 0, "next": None, "previous": None, "results": []})
         self.assertEqual(self.client.get("/api/mascotas/999999/historial/").status_code, 404)
-        for i in range(12):
+        for i in range(24):
             self.cita(fecha_hora=self.fecha + timedelta(hours=i),
                       estado=("programada", "atendida", "cancelada")[i % 3],
                       creado_por=self.usuario if i % 2 else self.otro)
@@ -691,7 +702,7 @@ class APIClinicaTests(TestCase):
         self.assertEqual({item["estado"] for item in primera.data["results"]},
                          {"programada", "atendida", "cancelada"})
         self.assertEqual({item["creado_por"] for item in primera.data["results"]},
-                         {self.usuario.pk, self.otro.pk})
+                         {self.usuario.pk})
 
     def test_cancelacion_y_estados_no_permitidos(self):
         cita = self.cita()
@@ -735,14 +746,14 @@ class APIClinicaTests(TestCase):
             self.assertTrue({"get", "post"}.issubset(rutas[f"/api/{recurso}/"]))
             self.assertTrue({"get", "put", "patch", "delete"}.issubset(
                 rutas[f"/api/{recurso}/{{id}}/"]))
-            self.assertIn({}, rutas[f"/api/{recurso}/"]["get"]["security"])
+            self.assertNotIn({}, rutas[f"/api/{recurso}/"]["get"]["security"])
             self.assertNotIn({}, rutas[f"/api/{recurso}/"]["post"]["security"])
         historial = rutas["/api/mascotas/{id}/historial/"]["get"]
         self.assertEqual(historial["responses"]["200"]["content"]["application/json"]
                          ["schema"]["$ref"], "#/components/schemas/PaginaHistorialCitas")
         cancelar = rutas["/api/citas/{id}/cancelar/"]["post"]
         self.assertEqual(cancelar["responses"]["200"]["content"]["application/json"]
-                         ["schema"]["$ref"], "#/components/schemas/Cita")
+                         ["schema"]["$ref"], "#/components/schemas/CitaRespuesta")
         self.assertTrue({"400", "401", "403", "404", "503"}.issubset(cancelar["responses"]))
 
 
@@ -851,7 +862,7 @@ class RegresionesAuditoriaTests(TestCase):
 
         esquema = APIClient().get("/api/schema/?format=json").json()
         validate_schema(esquema)
-        costo = esquema["components"]["schemas"]["Cita"]["properties"]["costo"]
+        costo = esquema["components"]["schemas"]["CitaRespuesta"]["properties"]["costo"]
         self.assertEqual(costo["type"], "string")
         self.assertIsNone(re.fullmatch(costo["pattern"], "-1.00"))
         self.assertIsNotNone(re.fullmatch(costo["pattern"], "9999999999.99"))
