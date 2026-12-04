@@ -1,0 +1,33 @@
+meta {
+  name: mascota-relacion-ajena-patch
+  type: http
+  seq: 13
+}
+
+patch {
+  url: {{base_url}}/api/mascotas/{{id_pet_1}}/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token_usuario_a}}
+  Content-Type: application/json
+}
+
+body:json {
+  {"propietario":{{id_prop_b}}}
+}
+
+script:pre-request {
+  if (bru.getEnvVar("base_url") !== "http://127.0.0.1:8000") {
+    throw new Error("Prueba negativa de escritura solo permitida en Local.");
+  }
+}
+
+tests {
+  test("Contrato privado", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody()).to.have.property("propietario");
+  });
+}

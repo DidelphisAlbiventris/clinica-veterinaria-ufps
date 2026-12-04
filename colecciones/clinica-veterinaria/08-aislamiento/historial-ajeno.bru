@@ -1,0 +1,21 @@
+meta {
+  name: historial-ajeno
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{base_url}}/api/mascotas/{{id_pet_1}}/historial/
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token_usuario_b}}
+}
+
+tests {
+  test("Contrato privado", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

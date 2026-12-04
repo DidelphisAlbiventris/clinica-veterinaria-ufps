@@ -1,0 +1,18 @@
+meta {
+  name: propietarios-sin-token
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/api/propietarios/
+  body: none
+  auth: none
+}
+
+tests {
+  test("Contrato privado", function () {
+    expect(res.getStatus()).to.equal(401);
+    expect(res.getBody()).to.have.property("detail");
+  });
+}

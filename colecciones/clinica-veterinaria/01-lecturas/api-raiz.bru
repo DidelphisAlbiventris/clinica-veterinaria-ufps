@@ -10,6 +10,10 @@ get {
   auth: none
 }
 
+headers {
+  Authorization: Bearer {{token_usuario_a}}
+}
+
 tests {
   test("HTTP esperado", function () {
     expect(res.getStatus()).to.equal(200);

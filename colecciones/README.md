@@ -25,18 +25,18 @@ La carga definitiva propuesta son cinco propietarios con documentos `{{marcador}
 
 Antes de repetir cualquier POST, buscar el marcador en las lecturas, recorrer todas las páginas y verificar coincidencia exacta, creador y relaciones. Si ya existe, registrar/reutilizar su ID en el entorno y omitir el POST. Si hay ambigüedad, detenerse; la API no dispone de creación idempotente. No reenviar a ciegas un POST que agotó el tiempo de espera: buscar primero el recurso. No alterar ni eliminar registros ajenos.
 
-Los archivos de entorno versionados no conservan IDs ni fechas de ejecuciones anteriores. Antes de reanudar pruebas sobre registros existentes, recuperar sus IDs mediante lecturas públicas y verificar marcador, relaciones y creador; no repetir la carga por el solo hecho de que falten variables locales.
+Los archivos de entorno versionados no conservan IDs ni fechas de ejecuciones anteriores. Antes de reanudar pruebas sobre registros existentes, recuperar sus IDs mediante lecturas autenticadas de su creador y verificar marcador, relaciones y creador; no repetir la carga por el solo hecho de que falten variables locales.
 
 ## Orden de pruebas
 
-1. Ejecutar lecturas públicas y `yo-sin-token`; se esperan 200 y 401, respectivamente.
-2. Configurar tokens y ejecutar `yo-usuario-a` / `yo-usuario-b` (200).
+1. Ejecutar yo-usuario-a y yo-usuario-b para registrar IDs Django. Las lecturas veterinarias y /api/ llevan Bearer A (200); sin token esperan 401. Swagger/OpenAPI permanecen públicos.
+2. Comprobar `yo-sin-token` (401) y que los IDs Django de A/B sean distintos; las pruebas sin token no deben heredar Authorization.
 3. En Local, hacer la carga ficticia según la secuencia anterior. En Produccion, esperar autorización explícita para cualquier escritura.
 4. Ejecutar PUT y PATCH por separado para cada modelo; comprobar 200 y el cuerpo. Las validaciones de la carpeta seguridad esperan 400; las modificaciones/cancelaciones ajenas, 403. Ejecutar cancelación propia de la cita 4 una vez (200), y solo después la repetida (400).
 5. Ejecutar los cuatro archivos de evidencia en orden: POST sin token (401), mismo POST con A (201), PATCH con B (403), PATCH con A (200). Antes de cada petición verificar que el cuerpo, la mascota, la fecha y el entorno son los previstos. Tras el 403, consultar el detalle y comprobar que el motivo sigue intacto.
 6. Para DELETE, crear **registros desechables independientes** con los tres archivos `06-eliminaciones/crear-*.bru`. Ejecutar `citas-desechable.bru`, `mascotas-desechable.bru` y `propietarios-desechable.bru`, en ese orden. Confirmar visualmente sus IDs y creador antes del borrado; no usar IDs de los cinco definitivos.
 
-Las respuestas esperadas son 200 en lecturas, actualizaciones y cancelación propia; 201 en creaciones; 204 sin JSON en DELETE; 400 para validaciones; 401 sin token o con token alterado; 403 en operaciones ajenas. La estructura paginada es `count/next/previous/results`, con máximo diez elementos por página.
+Las respuestas esperadas son 200 en lecturas propias autenticadas, actualizaciones y cancelación propia; 201 en creaciones; 204 sin JSON en DELETE; 400 para validaciones; 401 sin token o con token alterado; 403 en escrituras ajenas y 404 en lecturas de detalle ajenas o inexistentes. La estructura paginada es `count/next/previous/results`, con máximo diez elementos por página.
 
 ## Paginación real, solo Local
 
@@ -51,3 +51,11 @@ Para cualquier nueva escritura en Render se requiere autorización: seleccionar 
 ## Errores y protección
 
 Un 401 con token real puede indicar caducidad: renovarlo mediante Firebase y actualizar solo el secreto local. Un 403 exige comprobar que las cuentas A y B son distintas y que el recurso pertenece a A. Un 400 exige revisar campos y fecha futura; no cambiar el backend para adaptar la prueba. Un 503 indica indisponibilidad de autenticación. Revisar antes de versionar `git status`, cambios preparados y no preparados, y exportaciones/archivos temporales; no incluir valores de secretos. Las variables de ID no son secretas, pero pueden ensuciar los archivos de entorno: restaurar los valores temporales antes de preparar un commit.
+
+## Contrato privado: carpeta 08-aislamiento
+
+La política original permitía lecturas públicas; las capturas existentes se conservan como evidencias históricas. La carpeta nueva no fue ejecutada contra Render. Los GET usan A o B según el caso; ejecutar primero /api/yo/ de ambas cuentas para id_usuario_a/id_usuario_b. Las listas deben contener únicamente creado_por igual al ID Django correspondiente. La paginación cuenta solo registros propios.
+
+Las pruebas de relación ajena POST usan B con IDs existentes de A. Para PATCH configurar localmente id_prop_b e id_pet_b con registros realmente creados por B; no guardar tokens en estos archivos. fecha_cita_1 debe ser futura. Los registros válidos de carga/escritura y sus relaciones deben pertenecer a A; si hay históricos cruzados, diagnosticarlos sin reasignar autorías. Las nuevas escrituras negativas están bloqueadas fuera de Local. Un fallo de aislamiento podría crear/modificar datos: no ejecutar estas pruebas en producción automáticamente.
+
+Tras 403 o 400, verificar con el creador que el objeto no cambió. No consultar con B para comprobar un objeto A: ahora devolvería 404. No recuperar el stash como parte de esta adaptación; su reconciliación permanece pendiente y explícita.

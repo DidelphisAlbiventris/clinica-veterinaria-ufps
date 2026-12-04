@@ -1,0 +1,33 @@
+meta {
+  name: cita-relacion-ajena-post
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{base_url}}/api/citas/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token_usuario_b}}
+  Content-Type: application/json
+}
+
+body:json {
+  {"motivo":"No debe crearse","fecha_hora":"{{fecha_cita_1}}","mascota":{{id_pet_1}}}
+}
+
+script:pre-request {
+  if (bru.getEnvVar("base_url") !== "http://127.0.0.1:8000") {
+    throw new Error("Prueba negativa de escritura solo permitida en Local.");
+  }
+}
+
+tests {
+  test("Contrato privado", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody()).to.have.property("mascota");
+  });
+}

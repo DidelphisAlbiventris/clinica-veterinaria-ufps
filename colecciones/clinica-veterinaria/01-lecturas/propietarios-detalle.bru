@@ -1,5 +1,5 @@
 meta {
-  name: propietarios - detalle público
+  name: propietarios - detalle propio
   type: http
   seq: 4
 }
@@ -8,6 +8,10 @@ get {
   url: {{base_url}}/api/propietarios/{{id_prop_1}}/
   body: none
   auth: none
+}
+
+headers {
+  Authorization: Bearer {{token_usuario_a}}
 }
 
 tests {

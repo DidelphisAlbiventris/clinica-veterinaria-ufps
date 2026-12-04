@@ -1,0 +1,32 @@
+meta {
+  name: escritura-ajena-con-filtros
+  type: http
+  seq: 15
+}
+
+patch {
+  url: {{base_url}}/api/citas/{{id_cita_1}}/?search=no-coincide&mascota=999999&estado=invalido
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token_usuario_b}}
+  Content-Type: application/json
+}
+
+body:json {
+  {"motivo":"No debe cambiar"}
+}
+
+script:pre-request {
+  if (bru.getEnvVar("base_url") !== "http://127.0.0.1:8000") {
+    throw new Error("Prueba negativa de escritura solo permitida en Local.");
+  }
+}
+
+tests {
+  test("Contrato privado", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}

@@ -1,0 +1,33 @@
+meta {
+  name: cita-relacion-ajena-patch
+  type: http
+  seq: 14
+}
+
+patch {
+  url: {{base_url}}/api/citas/{{id_cita_1}}/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token_usuario_a}}
+  Content-Type: application/json
+}
+
+body:json {
+  {"mascota":{{id_pet_2}}}
+}
+
+script:pre-request {
+  if (bru.getEnvVar("base_url") !== "http://127.0.0.1:8000") {
+    throw new Error("Prueba negativa de escritura solo permitida en Local.");
+  }
+}
+
+tests {
+  test("Contrato privado", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody()).to.have.property("mascota");
+  });
+}
