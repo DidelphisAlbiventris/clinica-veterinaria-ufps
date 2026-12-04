@@ -87,7 +87,7 @@ Campo	Tipo JSON	Obligatorio al crear	Restricción
 id	integer	No	Solo lectura
 nombre	string	Sí	Máx. 150 caracteres, no vacío
 documento	string	Sí	Máx. 30 caracteres, único
-telefono	string	Sí	Máx. 20 caracteres; dígitos y separadores telefónicos habituales, sin letras
+telefono	string	Sí	Máx. 20 caracteres; patrón `^\+?[0-9]+$` (dígitos ASCII y `+` inicial opcional)
 correo	string	No	Email válido si se proporciona; máx. 254; defecto ""
 creado_por	integer	No	Solo lectura
 creador_nombre	string	No	Solo lectura
@@ -98,7 +98,7 @@ POST /api/propietarios/
 {
   "nombre": "Carlos Martínez",
   "documento": "DOC-000001",
-  "telefono": "+57 300 000 0001",
+  "telefono": "+573000000001",
   "correo": "carlos@example.com"
 }
 Respuesta 201 (misma estructura para detalle y elementos de lista):
@@ -106,14 +106,14 @@ Respuesta 201 (misma estructura para detalle y elementos de lista):
   "id": 1,
   "nombre": "Carlos Martínez",
   "documento": "DOC-000001",
-  "telefono": "+57 300 000 0001",
+  "telefono": "+573000000001",
   "correo": "carlos@example.com",
   "creado_por": 3,
   "creador_nombre": "Usuario de prueba"
 }
 Actualizar parcialmente
 PATCH /api/propietarios/1/
-{"telefono": "+57 300 000 0002"}
+{"telefono": "+573000000002"}
 Devuelve el propietario actualizado. No se puede eliminar un propietario que tenga mascotas asociadas (400).
 Búsqueda
 GET /api/propietarios/?search=Carlos&page=1
@@ -271,7 +271,7 @@ Las listas de propietarios, mascotas, citas e historial utilizan el formato Page
       "id": 1,
       "nombre": "Carlos Martínez",
       "documento": "DOC-000001",
-      "telefono": "+57 300 000 0001",
+      "telefono": "+573000000001",
       "correo": "carlos@example.com",
       "creado_por": 3,
       "creador_nombre": "Usuario de prueba"
