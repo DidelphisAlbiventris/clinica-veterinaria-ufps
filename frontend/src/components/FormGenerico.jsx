@@ -20,7 +20,12 @@ export default function FormGenerico({ titulo, endpoint, campos, inicial = {}, a
 
   async function enviar(e) {
     e.preventDefault();
-    setErrores({}); setGeneral(""); setEnviando(true);
+    const erroresLocales = Object.fromEntries(campos
+      .map((c) => [c.nombre, c.validar?.(form[c.nombre])])
+      .filter(([, error]) => error));
+    setErrores(erroresLocales); setGeneral("");
+    if (Object.keys(erroresLocales).length) return;
+    setEnviando(true);
     const cuerpo = {};
     for (const c of campos) {
       const v = form[c.nombre];
@@ -30,7 +35,7 @@ export default function FormGenerico({ titulo, endpoint, campos, inicial = {}, a
       else cuerpo[c.nombre] = v;
     }
     try {
-      const creado = await api(endpoint, { method: "POST", body: cuerpo, auth: true });
+      const creado = await api(endpoint, { method: "POST", body: cuerpo });
       alExito(creado);
     } catch (err) {
       if (err instanceof ApiError && err.status === 400 && err.body && typeof err.body === "object") setErrores(err.body);
@@ -45,14 +50,14 @@ export default function FormGenerico({ titulo, endpoint, campos, inicial = {}, a
       <h1>{titulo}</h1>
       {campos.map((c) => {
         const err = errorDe(c.nombre);
-        const p = { name: c.nombre, value: form[c.nombre], onChange, "aria-invalid": !!err };
+        const p = { name: c.nombre, value: form[c.nombre], onChange, maxLength: c.maxLength, "aria-invalid": !!err };
         const input = c.tipo === "select" || c.tipo === "relacion" ? (
           <select {...p}>
             <option value="">{c.placeholder ?? "Selecciona..."}</option>
             {(c.opciones ?? []).map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
           </select>
         ) : (
-          <input type={c.tipo === "date" ? "date" : "text"} {...p} />
+          <input type={c.tipo === "date" || c.tipo === "tel" ? c.tipo : "text"} {...p} />
         );
         return (
           <div key={c.nombre} className={`campo${err ? " con-error" : ""}`}>

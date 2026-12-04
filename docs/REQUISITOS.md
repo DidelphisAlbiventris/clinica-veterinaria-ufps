@@ -264,10 +264,10 @@ Clave primaria autogenerada, entero positivo, inmutable y de solo lectura en API
 #### telefono
 
 - `CharField(max_length=20, null=False, blank=False)`; no es único.
-- Almacenar como texto, permitir dígitos, prefijo internacional y separadores habituales (`+`, paréntesis, espacios, punto y guion).
-- Debe contener al menos un dígito; no admitir letras ni valores vacíos.
+- Almacenar como texto y aceptar solo dígitos ASCII (`0` a `9`), con un único signo `+` opcional exclusivamente al inicio (`^\+?[0-9]+$`).
+- Rechazar espacios, letras, signos adicionales, números negativos y valores vacíos.
 - No imponer una longitud fija de diez dígitos.
-- Ejemplo ficticio: `+57 300 000 0001`.
+- Ejemplo ficticio: `+573000000001`.
 
 #### correo
 
@@ -604,7 +604,7 @@ Ejemplo de creación:
 {
   "nombre": "Carlos Martínez",
   "documento": "DOC-000001",
-  "telefono": "+57 300 000 0001",
+  "telefono": "+573000000001",
   "correo": "carlos@example.com"
 }
 ```
@@ -616,7 +616,7 @@ Ejemplo de respuesta:
   "id": 1,
   "nombre": "Carlos Martínez",
   "documento": "DOC-000001",
-  "telefono": "+57 300 000 0001",
+  "telefono": "+573000000001",
   "correo": "carlos@example.com",
   "creado_por": 3,
   "creador_nombre": "Usuario de prueba"

@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import { useApi } from "../hooks/useApi";
 import { useMios } from "../hooks/useMios";
-import { useAuth } from "../context/AuthContext";
-import { aInputFecha, deInputFecha, esMio, mensajeError } from "../utils";
+import { aInputFecha, deInputFecha, mensajeError } from "../utils";
 import Estado from "../components/Estado";
 
 const CAMPOS = ["mascota", "fecha_hora", "motivo", "costo"];
@@ -14,8 +13,7 @@ export default function Formulario() {
   const { id } = useParams(); // con id = editar
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { yo, yoCargando } = useAuth();
-  const [form, setForm] = useState({ mascota: params.get("mascota") ?? "", fecha_hora: "", motivo: "", costo: "" });
+  const [formulario, setFormulario] = useState({ origen: null, valores: null });
   const [errores, setErrores] = useState({});
   const [general, setGeneral] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -23,18 +21,14 @@ export default function Formulario() {
   const { data: cita, loading, error, lento, recargar } = useApi(`/api/citas/${id}/`, { activo: !!id });
   const mascotas = useMios("/api/mascotas/"); // solo las mascotas creadas por esta cuenta
 
-  // Al editar, rellena el formulario con la cita
-  useEffect(() => {
-    if (!cita) return;
-    setForm({
-      mascota: String(cita.mascota ?? ""),
-      fecha_hora: aInputFecha(cita.fecha_hora),
-      motivo: cita.motivo ?? "",
-      costo: cita.costo ?? "",
-    });
-  }, [cita]);
+  const form = formulario.origen === cita && formulario.valores ? formulario.valores : {
+    mascota: cita ? String(cita.mascota ?? "") : params.get("mascota") ?? "",
+    fecha_hora: aInputFecha(cita?.fecha_hora),
+    motivo: cita?.motivo ?? "",
+    costo: cita?.costo ?? "",
+  };
 
-  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const onChange = (e) => setFormulario({ origen: cita, valores: { ...form, [e.target.name]: e.target.value } });
 
   async function enviar(e) {
     e.preventDefault();
@@ -50,7 +44,6 @@ export default function Formulario() {
       const guardada = await api(id ? `/api/citas/${id}/` : "/api/citas/", {
         method: id ? "PUT" : "POST",
         body: cuerpo,
-        auth: true,
       });
       navigate(`/citas/${guardada?.id ?? id}`);
     } catch (err) {
@@ -76,11 +69,9 @@ export default function Formulario() {
   );
   const props = (n) => ({ name: n, value: form[n], onChange, "aria-invalid": !!errorDe(n) });
 
-  const bloqueado = id && cita && yo && !esMio(cita, yo);
-
   // Al editar, la mascota actual de la cita siempre aparece, aunque la haya creado otra cuenta
   const opcionesMascota = [...(mascotas.lista ?? [])];
-  if (cita && !opcionesMascota.some((m) => String(m.id) === String(cita.mascota)))
+  if (cita?.mascota != null && !opcionesMascota.some((m) => String(m.id) === String(cita.mascota)))
     opcionesMascota.unshift({ id: cita.mascota, nombre: cita.mascota_nombre });
 
   const ayudaMascota = (
@@ -97,13 +88,7 @@ export default function Formulario() {
   );
 
   return (
-    <Estado loading={!!id && (loading || yoCargando)} error={error} lento={lento} onReintentar={recargar}>
-      {bloqueado ? (
-        <div className="estado error" role="alert">
-          <p>Esta cita no es tuya: solo su creador puede editarla.</p>
-          <Link to={`/citas/${id}`} className="boton boton-suave">Volver al detalle</Link>
-        </div>
-      ) : (
+    <Estado loading={!!id && loading} error={error} lento={lento} onReintentar={recargar}>
         <form onSubmit={enviar} noValidate>
           <h1>{id ? "Editar cita" : "Nueva cita"}</h1>
 
@@ -128,7 +113,6 @@ export default function Formulario() {
             <button type="button" onClick={() => navigate(-1)}>Cancelar</button>
           </div>
         </form>
-      )}
     </Estado>
   );
 }

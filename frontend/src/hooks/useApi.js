@@ -1,24 +1,33 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import { useAuth } from "../context/AuthContext";
 
-// GET con estado de carga, error, aviso de "servidor despertando" y reintento
+// GET con estado ligado a la petición y a la cuenta actual.
 export function useApi(path, { activo = true } = {}) {
-  const [estado, setEstado] = useState({ data: null, loading: activo, error: null });
-  const [lento, setLento] = useState(false);
+  const { user, cargando } = useAuth();
+  const [respuesta, setRespuesta] = useState({ clave: null, data: null, error: null });
+  const [lenta, setLenta] = useState(null);
   const [intento, setIntento] = useState(0);
+  const uid = user?.uid;
+  const clave = activo && path && !cargando && uid ? `${uid}:${path}:${intento}` : null;
 
   useEffect(() => {
-    if (!activo || !path) return;
-    let cancelado = false;
-    setEstado((e) => ({ ...e, loading: true, error: null }));
-    setLento(false);
-    const t = setTimeout(() => setLento(true), 3000);
-    api(path)
-      .then((data) => !cancelado && setEstado({ data, loading: false, error: null }))
-      .catch((error) => !cancelado && setEstado({ data: null, loading: false, error }))
+    if (!clave) return;
+    const controller = new AbortController();
+    const t = setTimeout(() => setLenta(clave), 3000);
+    api(path, { uid, signal: controller.signal })
+      .then((data) => setRespuesta({ clave, data, error: null }))
+      .catch((error) => { if (!controller.signal.aborted) setRespuesta({ clave, data: null, error }); })
       .finally(() => clearTimeout(t));
-    return () => { cancelado = true; clearTimeout(t); };
-  }, [path, activo, intento]);
+    return () => { controller.abort(); clearTimeout(t); };
+  }, [clave, path, uid]);
 
-  return { ...estado, lento, recargar: () => setIntento((n) => n + 1) };
+  const vigente = respuesta.clave === clave;
+  return {
+    data: vigente ? respuesta.data : null,
+    error: vigente ? respuesta.error : null,
+    loading: !!clave && !vigente,
+    lento: lenta === clave && !vigente,
+    recargar: () => setIntento((n) => n + 1),
+  };
 }

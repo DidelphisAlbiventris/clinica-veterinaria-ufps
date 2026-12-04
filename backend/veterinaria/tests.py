@@ -29,7 +29,7 @@ class ModelosVeterinariosTests(TestCase):
         self.propietario = Propietario.objects.create(
             nombre="Carlos Martínez",
             documento="DOC-000001",
-            telefono="+57 300 000 0001",
+            telefono="+573000000001",
             creado_por=self.usuario,
         )
         self.mascota = Mascota.objects.create(
@@ -70,14 +70,14 @@ class ModelosVeterinariosTests(TestCase):
 
     def test_propietario_normaliza_texto_y_valida_telefono_y_documento(self):
         propietario = Propietario(
-            nombre="  Ana  ", documento="  DOC-2  ", telefono="  +57 300 123 4567  ",
+            nombre="  Ana  ", documento="  DOC-2  ", telefono="+573001234567",
             creado_por=self.usuario,
         )
         propietario.full_clean()
         self.assertEqual((propietario.nombre, propietario.documento), ("Ana", "DOC-2"))
-        self.assertEqual(propietario.telefono, "+57 300 123 4567")
+        self.assertEqual(propietario.telefono, "+573001234567")
 
-        for telefono in ("solo letras", "   "):
+        for telefono in ("solo letras", "   ", " 123", "123 ", "-123", "12-3", "12.3", "+1+23", "(123)", "1\n", "１２３"):
             with self.subTest(telefono=telefono):
                 propietario.telefono = telefono
                 with self.assertRaises(ValidationError):
@@ -87,6 +87,13 @@ class ModelosVeterinariosTests(TestCase):
         propietario.documento = self.propietario.documento
         with self.assertRaises(ValidationError):
             propietario.full_clean()
+
+    def test_propietario_acepta_telefono_ascii_con_prefijo_opcional(self):
+        for telefono in ("0", "3001234567", "+573001234567", "+" + "1" * 19):
+            with self.subTest(telefono=telefono):
+                self.propietario.telefono = telefono
+                self.propietario.full_clean()
+                self.assertEqual(self.propietario.telefono, telefono)
 
     def test_mascota_valida_especie_y_fecha_de_nacimiento(self):
         self.mascota.especie = "reptil"
@@ -216,7 +223,7 @@ class SerializadoresVeterinariosTests(TestCase):
         return clase(*args, context={"request": SimpleNamespace(user=self.usuario)}, **kwargs)
 
     def datos_propietario(self, **cambios):
-        datos = {"nombre": "Lucía Pérez", "documento": "DOC-2", "telefono": "+57 300 123 4567"}
+        datos = {"nombre": "Lucía Pérez", "documento": "DOC-2", "telefono": "+573001234567"}
         datos.update(cambios)
         return datos
 
@@ -585,6 +592,31 @@ class APIClinicaTests(TestCase):
         self.assertEqual(respuesta.status_code, 200, respuesta.data)
         self.assertEqual(respuesta.data["creado_por"], self.usuario.pk)
         self.assertEqual(self.client.delete(f"/api/propietarios/{pk}/").status_code, 204)
+
+    def test_telefono_valido_e_invalido_en_post_put_y_patch(self):
+        self.autenticar()
+        ruta = "/api/propietarios/"
+        datos = {"nombre": "Lucía", "documento": "DOC-TELEFONO", "telefono": "+573001234567"}
+        respuesta = self.client.post(ruta, datos, format="json")
+        self.assertEqual(respuesta.status_code, 201, respuesta.data)
+        propietario_id = respuesta.data["id"]
+        detalle = f"{ruta}{propietario_id}/"
+        for metodo, valido in (("put", "3001234567"), ("patch", "+123")):
+            with self.subTest(metodo=metodo, telefono=valido):
+                cuerpo = {**datos, "telefono": valido} if metodo == "put" else {"telefono": valido}
+                respuesta = getattr(self.client, metodo)(detalle, cuerpo, format="json")
+                self.assertEqual(respuesta.status_code, 200, respuesta.data)
+                self.assertEqual(respuesta.data["telefono"], valido)
+        for telefono in ("-123", "abc", "12 3", " 123", "123 ", "1+23", "++123", "12-3", "12.3", "(123)", "1\n", "１２３", "+"):
+            for metodo in ("post", "put", "patch"):
+                with self.subTest(metodo=metodo, telefono=telefono):
+                    cuerpo = {**datos, "documento": "DOC-OTRO", "telefono": telefono} if metodo == "post" else (
+                        {**datos, "telefono": telefono} if metodo == "put" else {"telefono": telefono}
+                    )
+                    respuesta = getattr(self.client, metodo)(ruta if metodo == "post" else detalle, cuerpo, format="json")
+                    self.assertEqual(respuesta.status_code, 400, respuesta.data)
+                    self.assertIn("telefono", respuesta.data)
+                    self.assertEqual(Propietario.objects.get(pk=propietario_id).telefono, "+123")
 
     def test_crud_mascota_y_cita_con_campos_protegidos(self):
         self.autenticar()

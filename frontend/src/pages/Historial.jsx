@@ -30,7 +30,7 @@ export default function Historial() {
         <section>
           <Link to="/" className="boton boton-suave">‹ Volver a las citas</Link>
           <h1>Historial de {mascota.data.nombre}</h1>
-          <p>{mascota.data.especie} · Propietario: {mascota.data.propietario_nombre}</p>
+          <p>{mascota.data.especie} · Propietario: {mascota.data.propietario_nombre ?? "—"}</p>
 
           {user && <Link to={`/citas/nueva?mascota=${id}`} className="boton boton-primario">+ Nueva cita</Link>}
 
@@ -65,7 +65,7 @@ export default function Historial() {
                     <td>{formatoCOP(c.costo)}</td>
                     <td><div className="acciones">
                       <Link to={`/citas/${c.id}`} className="boton boton-chico">Ver detalle</Link>
-                      <BotonesCita cita={c} acciones={["cancelar"]} onHecho={hecho} onError={fallo} mostrarAjeno={false} compacto />
+                      <BotonesCita cita={c} acciones={["cancelar"]} onHecho={hecho} onError={fallo} compacto />
                     </div></td>
                   </tr>
                 ))}
